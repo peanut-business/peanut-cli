@@ -114,6 +114,9 @@ console.log(JSON.stringify(result));
     const calls = [];
     const fetcher = async (url) => {
         calls.push(url);
+        if (url === `https://api.github.com/repos/${MODULE_REPOSITORY}/releases?per_page=100&page=1`) {
+            return { ok: true, json: async () => [release] };
+        }
         if (url === `https://api.github.com/repos/${MODULE_REPOSITORY}/releases/tags/${tag}`) return { ok: true, json: async () => release };
         const asset = release.assets.find((item) => item.browser_download_url === url);
         assert.ok(asset, url);
@@ -138,7 +141,9 @@ test('MT standard selection uses only template membership and preserves exact on
     assert.equal(online.source.provenance, 'github-release-api-digest');
     assert.equal(offline.source.provenance, 'digest-pinned-local');
     assert.equal(online.preset.sha256, sha256(encode(f.composition)));
-    assert.equal(f.calls.length, 5);
+    assert.equal(f.calls.length, 6);
+    assert.equal(online.withdrawal_policy, 'legacy-index');
+    assert.equal(offline.withdrawal_policy, 'online-not-verified');
     assert.equal(online.dependency_resolution, 'not-run');
     assert.deepEqual(online.blockers.map((row) => row.code), ['CODE_NATIVE_DEPENDENCIES_REQUIRED']);
     assert.deepEqual(online.blockers[0].missing, ['server/module', 'server/vendor/autoload.php', 'server/vendor/topthink/framework/src/helper.php']);
@@ -266,15 +271,19 @@ test('manifest and explicit composition requests cannot bypass the planning boun
     assert.equal(fs.readFileSync(path.join(f.options.target, '.keep'), 'utf8'), 'WIP');
 });
 
-test('CLI create --plan returns a blocked MT JSON selection and exit 1 with no target writes', (t) => {
+test('CLI create --plan resolves its relative offline index and returns blocked without target writes', (t) => {
     const f = selectionFixture(t);
+    const cwd = path.join(f.root, 'Invocation Folder');
+    fs.mkdirSync(cwd);
+    const relative = (file) => path.relative(cwd, file);
     const args = Object.entries(f.offline).flatMap(([key, value]) => {
         if (key === 'target') return [];
         if (key === 'plan') return ['--plan'];
         const flag = '--' + key.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
-        return [flag, value];
+        return [flag, ['archive', 'manifest', 'moduleIndex'].includes(key) ? relative(value) : value];
     });
-    const child = spawnSync(process.execPath, [bin, 'create', f.options.target, ...args], { encoding: 'utf8', timeout: 10000 });
+    const child = spawnSync(process.execPath, [bin, 'create', relative(f.options.target), ...args],
+        { cwd, encoding: 'utf8', timeout: 10000 });
     assert.equal(child.status, 1, child.stderr);
     const result = JSON.parse(child.stdout);
     assert.equal(result.status, 'blocked');
@@ -308,8 +317,10 @@ test('native plan identity is bound to exact index bytes and staging leaves targ
 
 test('reviewed native hash prepares same consumer before target promotion; application identity cannot change', async (t) => {
     const f = selectionFixture(t, () => {}, true);
-    const plan = await createProject(f.offline, f.noNetwork);
-    const apply = { ...f.offline, plan: false, compositionStage: plan.composition_stage, planSha256: plan.plan_sha256 };
+    const relative = (file) => path.relative(process.cwd(), file);
+    const options = { ...f.offline, modulePhp: relative(f.offline.modulePhp) };
+    const plan = await createProject(options, f.noNetwork);
+    const apply = { ...options, plan: false, compositionStage: relative(plan.composition_stage), planSha256: plan.plan_sha256 };
     await assert.rejects(createProject({ ...apply, slug: 'other' }, f.noNetwork), /STAGE_IDENTITY_MISMATCH/);
     const unknownHash = await createProject({ ...apply, planSha256: 'f'.repeat(64) }, f.noNetwork);
     assert.equal(unknownHash.status, 'blocked');
@@ -322,7 +333,20 @@ test('reviewed native hash prepares same consumer before target promotion; appli
     assert.equal(created.installation, 'not-run');
     assert.equal(created.database_mutated, false);
     assert.equal(fs.existsSync(path.join(f.options.target, 'modules.lock')), true);
-    assert.equal(fs.existsSync(plan.staged_application), false);
+    assert.equal(fs.existsSync(plan.composition_stage), false);
+    assert.equal(created.composition_stage, null);
+});
+
+test('a successful create preserves extra stage files and reports their location', async (t) => {
+    const f = selectionFixture(t, () => {}, true);
+    const plan = await createProject(f.offline, f.noNetwork);
+    const note = path.join(plan.composition_stage, 'operator-note');
+    fs.writeFileSync(note, 'keep');
+    const created = await createProject({ ...f.offline, plan: false, compositionStage: plan.composition_stage,
+        planSha256: plan.plan_sha256 }, f.noNetwork);
+    assert.equal(created.status, 'source-created');
+    assert.equal(created.cleanup.path, plan.composition_stage);
+    assert.equal(fs.readFileSync(note, 'utf8'), 'keep');
 });
 
 test('native rejects changed plan and CLI preserves stage plus partial-write recovery identity on errors', async (t) => {
@@ -388,7 +412,9 @@ test('stable rejects a transitive RC reported by native closure without preparin
     fs.writeFileSync(f.offline.moduleIndex, indexBytes);
     f.release.assets[0].digest = 'sha256:' + sha256(indexBytes);
     const fetcher = async (url) => {
-        if (url.startsWith('https://api.github.com/')) return { ok: true, json: async () => f.release };
+        if (url.startsWith('https://api.github.com/')) {
+            return { ok: true, json: async () => url.includes('?per_page=') ? [f.release] : f.release };
+        }
         const asset = f.release.assets.find((row) => row.browser_download_url === url);
         return { ok: true, arrayBuffer: async () => fs.readFileSync(path.join(f.root, asset.name)) };
     };
