@@ -49,6 +49,35 @@ test('archive creation accepts absent and strictly empty targets with native-com
     }
 });
 
+test('workbench demo changes only the app-owned PHP configuration in current and older templates', async (t) => {
+    const managedPath = 'server/config/peanut.php';
+    const localPath = 'server/config/local/peanut.php';
+    const defaultConfig = Buffer.from("<?php return ['demo' => ['preset' => 'none']];\n");
+    for (const overridePath of [localPath, managedPath]) {
+        const { options } = fixture(t, ({ create, release, app, files, payload }) => {
+            const override = files.find((file) => file.path === managedPath);
+            const recorded = app.files.find((file) => file.path === managedPath);
+            Object.assign(override, { path: overridePath, source: 'defaults/' + overridePath, sha256: sha256(defaultConfig) });
+            Object.assign(recorded, { path: overridePath, sha256: override.sha256 });
+            payload.set(overridePath, defaultConfig);
+            if (overridePath === localPath) {
+                payload.set(managedPath, defaultConfig);
+                const entry = { path: managedPath, mode: 0o644, classification: 'managed', sha256: sha256(defaultConfig) };
+                const source = { ...entry, source: 'files/' + managedPath, render: false };
+                app.files.push(entry);
+                files.push(source);
+                release.files.push({ ...source, template_sha256: entry.sha256 });
+                create.scaffold_manifest_sha256 = sha256(Buffer.from(JSON.stringify(release, null, 4) + '\n'));
+            }
+        });
+        await createProject({ ...options, demo: 'workbench' });
+        assert.match(fs.readFileSync(path.join(options.target, overridePath), 'utf8'), /'preset' => 'workbench'/);
+        if (overridePath === localPath) {
+            assert.deepEqual(fs.readFileSync(path.join(options.target, managedPath)), defaultConfig);
+        }
+    }
+});
+
 test('new storage templates create a runtime public link without tracking it in the baseline', async (t) => {
     const { options } = fixture(t, ({ create, release, app, files, payload }) => {
         create.directories.push('server/storage/public', 'server/storage/private');

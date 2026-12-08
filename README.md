@@ -110,7 +110,7 @@ To check the independent Scaffold release use `peanut upgrade --check --path
 
 `upgrade|install peanut.<模块名>` 从固定公共仓库 `peanut-opensource/peanut-module-code` 的 GitHub Release 附件获取模块。默认 `--channel stable`，在所有已发布 Release 的索引中独立按模块 SemVer 选择最高兼容稳定版；仓库 Tag 和模块版本可以不同。`--version` 只接受精确版本，精确 RC 也必须显式 `--channel prerelease`；该通道允许稳定版和预发行版。草稿、未发布 Release、原始 HEAD、候选目录、本地 tar 都不会成为在线发现的替代来源。没有已发布附件即报错，不伪称已安装。
 
-在线升级先以固定 SHA 调用原生 `ModuleUpdatePackage --dry-run`，核对目标身份、Edition、宿主能力、依赖和已安装版本，再通过原生受控入口实际升级；指定 `--dry-run` 时只返回原生计划。默认选择只在原生明确报告 Edition、宿主能力或依赖不兼容时尝试下一版；精确版本不回退，任何摘要/身份/运行错误立即停止，不默认或显式降级。在线安装直接使用 `ModuleInstallPackage --dry-run`，成功并核对计划身份后才调用相同 TAR+SHA 的 install；`install --dry-run` 仅返回计划。CLI 不新增依赖求解器、安装器或权限系统；APP 需已有相应原生入口并完成 `peanut config`，具体维护权限仍由 APP 决定。这是已有 APP 的原生模块操作，不是新建薄模板的数据库 bootstrap 前源码准备入口。
+在线升级先以固定 SHA 调用原生 `ModuleUpdatePackage --dry-run`，核对目标身份、Edition、宿主能力、依赖和已安装版本，再通过原生受控入口实际升级；指定 `--dry-run` 时只返回原生计划。默认选择只在原生明确报告 Edition、宿主能力或依赖不兼容时尝试下一版；精确版本不回退，任何摘要/身份/运行错误立即停止，不默认或显式降级。在线安装直接使用 `ModuleInstallPackage --dry-run`，成功并核对计划身份后才调用相同 TAR+SHA 的 install；`install --dry-run` 仅返回计划。CLI 不新增依赖求解器、安装器或权限系统；APP 需已有相应原生入口。v2 自动发现 PHP，旧协议应用使用已有 host 或先运行 `peanut config`。具体维护权限由 APP 决定。这是已有 APP 的原生模块操作，不是新建薄模板的数据库 bootstrap 前源码准备入口。
 
 发布者需在每个 Release 附带 `module-release-index.json`，唯一生产入口是模块仓的 `scripts/build-module-release-index`。`modules` 必须是数组，一个索引可列出多个模块，每个模块仅一个精确版本。协议如下（摘要、长度与 commit 为形状示例，发布时必须替换为真实值）：
 
@@ -150,6 +150,8 @@ S1 资格须分别记录 CLI 协议测试和真实公开 Release 下载。受控
 
 ### ST/MT 创建与官方组合规划
 
+推荐使用 `create --standard --plan`。显式 `--ref` 和 `--module-release` 预检一个固定组合。稳定脚手架随归档提供已验证配对时，可省略目录 tag。没有配对记录时，CLI 会在创建 stage 前要求显式选源。原薄模板命令继续服务需要自行组装的脚本。
+
 `create --plan` 从所选模板包内的 `server/config/module_composition.json` 读取版本化 `peanut.application-module-composition.v1` 清单。Code 是唯一产品成员来源；CLI 不维护第二份必选、默认或可选模块表。`standard` 选择 mandatory + default，`minimal` 只选择 mandatory，`--modules` 仅允许清单明确列入 optional 的额外项。必选不会被省略；依赖闭包仍交给 Code 原生检查。
 
 ```sh
@@ -184,18 +186,20 @@ peanut config --path /absolute/peanut-admin-code --yes
 | --- | --- | --- | --- |
 | `--path` | Code 或生成 APP 根目录 | 从当前目录向上自动查找 | 选择配置项目；自身相对当前目录解析 |
 | `--php`, `--node`, `--npm`, `--pnpm`, `--composer`, `--python` | 已安装工具路径 | 显式参数 > 有效配置 > 自动发现 | 选择本机工具；首次配置 Core 时沿用本项目已选择的工具；已有 Core 配置时保留其已选工具 |
-| `--core-php`, `--core-web` | 本地 Core 源码目录（可相对所选项目根） | 显式参数 > 已保存选择（含 `null`）；Code 可邻接发现 | 始终保存绝对路径，固定绑定实际 Core 位置；生成 APP 默认不发现相邻源码仓，使用模板锁定的 Core 依赖；显式选择源码可用于联合开发 |
+| `--core-php`, `--core-web` | 本地 Core 源码目录（可相对所选项目根） | 显式参数 > `peanut.local.json` > 已激活选源或旧配置 > 显式联调时的邻接发现 | v2 保存用户给出的项目相对或绝对路径，正常 APP 继续使用锁定依赖 |
 | `--core-mode` | `path` 或 `release` | 省略时保留原生选择 | 显式切换依赖；需项目提供 `scripts/core-dev`。`release` 不接受 Core 路径参数 |
 | `--release`, `--backups` | 路径 | release=`release`；backups 初次=`../backups` | 保存发行输出根和备份位置；已有值继续复用 |
 | `--release-database-registry`, `--release-database-resource`, `--release-database-sql` | 绝对登记文件、稳定资源 ID、绝对 `.sql` 文件 | 默认关闭；启用后三项复用 | 可选维护配置，制包前导出开发库快照；登记、SQL 和备份目录均须位于源码与 release 输出目录之外；已有目录冲突时拒绝保存，须显式更正 |
 | `--no-release-database-backup` | 开关 | 默认保留现有选择 | 清除已保存的数据库备份配置；不删除已有快照 |
 | `--pnpm-cache`, `--npm-cache`, `--composer-cache` | 路径 | 显式目录 > 已保存配置 > 已有可写系统缓存 > 项目本地缓存 | 分别配置 pnpm store、npm cache 和 Composer cache |
 | `--extra-path`, `--watch-path` | 路径，可重复 | 未指定时复用已存值 | 显式指定额外搜索目录或观察路径列表 |
-| `--yes` | 开关 | 默认预览后询问 | 自动确认写入并执行 prepare；不是只读，也不代替工具选择 |
+| `--yes` | 开关 | 默认预览后询问 | 确认传统工具注册和 prepare；仅编辑 v2 本机偏好时无依赖动作 |
 
-配置保存在 Code `.local/toolchain/host.json`；Core 各自配置在 `.local/toolchain/cores/<php|web>/host.json`。
+v2 的 `peanut config` 显示本机偏好。仅传 `--core-php`、`--core-web` 或脚手架的 `--release`、`--backups` 时，在应用根 `peanut.local.json` 保存指定项，路径相对项目根，其他偏好照旧。手工声明可用 `core.php`、`core.web`、`paths.release`、`paths.backups`。请将凭据留在应用原有的私有入口。
 
-生成 APP 同样使用自身 `.local/toolchain/host.json`。存在 `.peanut/application-manifest.json` 时，首次配置不会因目录相邻而绑定 PHP/Web Core 源码；默认继续采用模板锁定的依赖及包内冻结归档。要切换到源码联合开发，运行 `peanut config --path /absolute/app --core-mode path`，需要覆盖原生选择时再指定源码目录。单独传入 `--core-php` / `--core-web`，只保存本机目录偏好并准备工具环境，不自动链接依赖。已保存的选择继续复用，`core.php` / `core.web` 为 `null` 表示不绑定对应源码。
+使用 `peanut core path --path <APP>` 显式联调，`peanut core release --path <APP>` 切回当前锁定包。两者均处理 PHP。使用 `--client` 可限定受影响前端；省略时处理实际存在的前端。查看逐端实际来源使用 `peanut core status`。日常运行中的源链接记录在 `.local/core-dev.json`，手工偏好可留给下一批。
+
+工具、缓存、观察路径及备份设置仍走现有 `.local/toolchain/host.json` 与共享 profile。已有工具配置可继续使用。旧脚手架沿用自身支持的命令和 host 配置协议。
 
 ## 4. 生成脚手架：release
 
