@@ -25,14 +25,15 @@ const commandHelp = {
     create: {
         synopsis: 'peanut create <target> --name <name> --slug <slug> --package <vendor/name> [--edition standalone|multi-tenant] [--application-version <semver>] [--ref <version>] [--channel stable|prerelease]\n'
         + '       peanut create <target> --name <name> --slug <slug> --package <vendor/name> --edition standalone|multi-tenant --archive <template.tgz> --manifest <template.json>\n'
-        + '       peanut create <target> --name <name> --slug <slug> --package <vendor/name> --edition multi-tenant --plan --module-release <tag> [--module-preset standard|minimal] [--module-channel stable|prerelease] [--modules <optional-key,...>]\n',
+        + '       peanut create <target> --name <name> --slug <slug> --package <vendor/name> --edition standalone|multi-tenant --standard --plan [--module-release <tag>]\n'
+        + '       peanut create <target> --name <name> --slug <slug> --package <vendor/name> --edition standalone|multi-tenant --plan --module-release <tag> [--module-preset standard|minimal] [--module-channel stable|prerelease] [--modules <optional-key,...>]\n',
         details: 'Interactive create prompts for an Edition when --edition is omitted; non-interactive create requires --edition.\n'
         + 'Edition, profile and workflow are fixed by the selected template package; an explicit mismatch is refused.\n'
         + 'Relative target, --archive, --manifest, --module-index, --module-php and --composition-stage paths use the current working directory.\n'
         + 'Create --demo none|workbench defaults to none; the selection is recorded and workbench data is seeded only during first installation.\n'
         + 'Standalone and multi-tenant are separate application artifacts and deployments; normal upgrades remain within the same Edition.\n'
         + 'Create defaults to the latest official stable template attachment. Local archives require their paired manifest. No Git clone, PHP, dependency installation, database or service operation occurs. Target must be absent or strictly empty, including hidden files.\n'
-        + 'ST/MT create --plan stages the selected template and verified module catalog, then calls Code native composition planning. Use --module-php <php> and prepare the staged consumer native dependencies when missing. Resume with --composition-stage <returned-stage>; prepare with --plan-sha256 <reviewed-native-sha> instead of --plan. Only source-prepared consumers reach the target; database installation is separate. Offline input requires --module-index <json> --module-index-sha256 <trusted-sha> --module-channel prerelease and indexed TARs beside the index. Template and module channels are independent.\n',
+        + 'ST/MT create --standard --plan uses the selected stable template’s verified catalog pairing when available. Otherwise, specify --ref and --module-release to review an explicit pair. Prepare missing native dependencies in the staged consumer. PHP is discovered on v2; use --module-php to override it. Resume with --composition-stage <returned-stage>; approve with --plan-sha256 <reviewed-native-sha> instead of --plan. The approved source moves to the target for native first-install preparation. Offline input requires --module-index <json> --module-index-sha256 <trusted-sha> --module-channel prerelease and indexed TARs beside the index.\n',
     },
     upgrade: {
         synopsis: 'peanut upgrade [--check|--plan|--yes] [--ref <version-or-tag>] [--channel stable|prerelease] [--confirm-major-upgrade] [--path <application>]\n'
@@ -218,9 +219,10 @@ function parseCreateArguments(raw) {
         const argument = raw[index];
         const equals = argument.indexOf('=');
         const flag = equals === -1 ? argument : argument.slice(0, equals);
-        if (flag === '--plan') {
-            if (equals !== -1 || values.plan !== undefined) throw new Error('PEANUT_CREATE_ARGUMENTS_INVALID');
-            values.plan = true;
+        if (flag === '--plan' || flag === '--standard') {
+            const key = flag.slice(2);
+            if (equals !== -1 || values[key] !== undefined) throw new Error('PEANUT_CREATE_ARGUMENTS_INVALID');
+            values[key] = true;
             continue;
         }
         const key = map.get(flag);

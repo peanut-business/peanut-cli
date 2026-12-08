@@ -158,15 +158,14 @@ test('standalone official Module composition plans the same source graph without
     const f = selectionFixture(t, () => {}, true, 'standalone');
     const help = spawnSync(process.execPath, [bin, '--help'], { encoding: 'utf8' });
     assert.equal(help.status, 0, help.stderr);
-    assert.match(help.stdout, /ST\/MT create --plan/);
+    assert.match(help.stdout, /peanut create <target> --name .* --plan/);
     const planned = await createProject(f.offline, f.noNetwork);
     assert.equal(planned.status, 'ready', JSON.stringify(planned));
     assert.equal(planned.edition, 'standalone');
     assert.equal(planned.composition_request.edition, 'standalone');
     assert.equal(planned.native.plan.edition, 'standalone');
     assert.deepEqual(planned.roots, ['peanut.file', 'peanut.identity']);
-    assert.match(fs.readFileSync(path.join(planned.staged_application, 'server/.env'), 'utf8'),
-        /DEPLOYMENT_MODE=standalone/);
+    assert.equal(fs.existsSync(path.join(planned.staged_application, 'server/.env')), false);
     assert.equal(planned.database_mutated, false);
     assert.equal(planned.installation, 'not-run');
     assert.equal(fs.existsSync(f.options.target), false);
@@ -305,7 +304,7 @@ test('native plan identity is bound to exact index bytes and staging leaves targ
     assert.equal(result.database_mutated, false);
     assert.equal(fs.existsSync(f.options.target), false);
     for (const name of ['.local', 'modules.lock', 'server/app/modules']) assert.equal(fs.existsSync(path.join(result.staged_application, name)), false);
-    assert.equal(fs.statSync(path.join(result.staged_application, 'server/.env')).mode & 0o777, 0o600);
+    assert.equal(fs.existsSync(path.join(result.staged_application, 'server/.env')), false);
     assert.deepEqual(result.roots, ['peanut.identity']);
     const request = result.composition_request;
     assert.equal(request.protocol, 'peanut.module-source-composition-request.v1');
