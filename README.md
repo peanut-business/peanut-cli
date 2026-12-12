@@ -468,6 +468,11 @@ peanut-runner untrust-preflight --binding BINDING_ID --profile PROFILE
   and opaque identifiers only. Never include credentials, paths or raw records.
   Reports record local observations only and grant no write access. Analysis
   keeps its own receipt so the previous native plan remains available for checking.
+- For one bound application with no instance plan, analysis can associate a
+  previously saved local plan after native input recheck. A stale or mismatched
+  target is reported as unknown. The older observation time remains in force.
+  Multiple runtime instances and the delivery center never inherit a workspace
+  plan. This does not run a new preflight or authorize any writes.
 - Analyze hashes only safe managed inventory paths against recorded baseline
   bytes and projects module dependency declarations and fixed Core metadata.
   Duplicate ownership records are blocked evidence, not permission to pick a

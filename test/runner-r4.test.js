@@ -94,3 +94,19 @@ test('instance summaries are limited to current binding, revision bytes and safe
   await assert.rejects(read({...input,...patch}),/R4_INSTANCE_INPUT_INVALID/);
  await assert.rejects(read('x'.repeat(524289)),/R4_INSTANCE_INPUT_TOO_LARGE/);
 });
+
+test('a workspace observation only reuses a fresh rechecked plan for the same archive',async()=>{
+ const {instancePlan}=await import('../lib/runner/r4.js');
+ const item=()=>({observed_at:110,edition:'multi-tenant',components:[{key:'scaffold',target:'5.2.0',artifact_sha256:sha('new')}],preflight:'not_run',plan_sha256:null});
+ const native={status:'ready',plan_sha256:sha('plan'),target:{edition:'multi-tenant',version:'5.2.0',archive_sha256:sha('new')}};
+ const saved={report:{report_id:'original',observed_at:100,native}};
+ const check=async()=>({report_id:'original',native_status:'ready',fresh_local_inputs:true});
+ const fresh=item();await instancePlan(fresh,saved,check,110);
+ assert.equal(fresh.observed_at,100);assert.equal(fresh.plan_sha256,native.plan_sha256);assert.equal(fresh.preflight,'ready');
+ const stale=item();await instancePlan(stale,saved,assert.fail,701);
+ assert.equal(stale.preflight,'unknown');assert.equal(stale.plan_sha256,null);
+ const changed=item();changed.components[0].artifact_sha256=sha('other');
+ await instancePlan(changed,saved,assert.fail,110);assert.equal(changed.preflight,'unknown');
+ const absent=item();await instancePlan(absent,null,assert.fail,110);assert.equal(absent.preflight,'not_run');
+ await assert.rejects(instancePlan(item(),saved,async()=>({...await check(),report_id:'changed'}),110),/R4_INPUT_CHANGED/);
+});
