@@ -362,11 +362,18 @@ A checkout can be installed locally for CLI testing with `npm install -g .`. The
 
 ## Public release contract
 
+Peanut CLI is licensed under Apache-2.0 from the source commit introducing
+the license declaration. New releases include the complete LICENSE, NOTICE
+and THIRD_PARTY_NOTICES.md. The fixed release archive is accompanied by
+`cli-release-sbom.spdx.json` (SPDX 2.3) and the existing per-file source receipt;
+separately installed tools and downloaded artifacts retain their own licenses.
+Previously published archives are not repacked or relicensed by this change.
+
 `.github/workflows/release.yml` publishes only an annotated `vX.Y.Z` or `vX.Y.Z-rc.N` tag at the current `origin/main` commit in `peanut-business/peanut-cli`. The tag version must equal `@peanut-admin/cli`'s package version and its repository/public package identity. The GitHub-hosted job uses Node `22.23.2`, npm `11.15.0` and `npm run check`.
 
 The job packs a temporary archive of that fixed source, adding only the actual source commit as `package.json.gitHead`. It verifies every declared package file against the source bytes and modes, including `bin/peanut.js` mode `0755`, and records the archive SHA-256, SHA-512 SRI and per-file SHA-256 in `cli-release-source.json`. `gitHead` records source identity; content digests prove the selected bytes, not publisher authentication.
 
-The workflow creates a GitHub Release carrying that exact tarball and source receipt, then downloads both assets and compares their bytes. An existing release must have the same tag, published/prerelease state and exactly matching assets; it is never overwritten. Stable tags create formal releases and `-rc.N` tags create prereleases. The next step publishes **that identical tarball** to npm Registry using GitHub Actions OIDC (`id-token: write`), without a long-lived npm publish token. Existing registry versions are accepted only when the package name, exact version and SHA-512 integrity match the GitHub archive; a differing immutable version fails instead of being overwritten. Stable versions use npm dist-tag `latest`, prereleases use `rc`. The GitHub Release may exist when the npm step fails; do not mark the entire release successful in this case. Inspect registry and the original workflow run before rerunning the same tag.
+The workflow creates a GitHub Release carrying that exact tarball, source receipt and SPDX package inventory, then downloads all three assets and compares their bytes. An existing release must have the same tag, published/prerelease state and exactly matching assets; it is never overwritten. Stable tags create formal releases and `-rc.N` tags create prereleases. The next step publishes **that identical tarball** to npm Registry using GitHub Actions OIDC (`id-token: write`), without a long-lived npm publish token. Existing registry versions are accepted only when the package name, exact version and SHA-512 integrity match the GitHub archive; a differing immutable version fails instead of being overwritten. Stable versions use npm dist-tag `latest`, prereleases use `rc`. The GitHub Release may exist when the npm step fails; do not mark the entire release successful in this case. Inspect registry and the original workflow run before rerunning the same tag.
 
 ### 当前 npm 与 GitHub 发行合同
 

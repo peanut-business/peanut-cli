@@ -1,0 +1,14 @@
+Peanut CLI (@peanut-admin/cli)
+Copyright 2026 花生科技
+
+This product includes software developed by Peanut contributors and is
+licensed under the Apache License, Version 2.0. See LICENSE for the full terms.
+
+Third-party software and materials retain their own licenses and notices.
+See THIRD_PARTY_NOTICES.md for the scope of this distribution. Separately
+installed tools, downloaded artifacts and other Peanut products are not
+relicensed by this notice.
+
+This license declaration applies to CLI source and new releases from the
+commit introducing it. Previously published artifacts retain their original
+bytes and notices.
