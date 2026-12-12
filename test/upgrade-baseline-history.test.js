@@ -91,6 +91,22 @@ test('historical archive restores the exact missing baseline without rolling bac
     assert.notEqual(retire().status, 0);
     assert.equal(fs.existsSync(path.join(root, baseline)), true);
     setJournal('verified');
+    // Match the existing CLI recover-plan binding of the complete saved plan bytes.
+    const originalPlanBytes = fs.readFileSync(path.join(root, plan));
+    const bindingPath = `${state}/engine-bindings/${sha256(plan)}.json`;
+    const binding = { protocol: 'peanut.cli-template-upgrade-binding.v1', root,
+        plan_path: plan, plan_file_sha256: sha256(originalPlanBytes), plan_sha256: 'sha256:' + planDigest };
+    write(bindingPath, binding);
+    const changedPlan = { ...JSON.parse(originalPlanBytes), app_owned_pre_state: { drift: true } };
+    write(plan, changedPlan);
+    const driftedCheck = retire(true);
+    assert.notEqual(driftedCheck.status, 0, 'retire preflight accepted bytes rejected by recover-plan');
+    assert.match(driftedCheck.stderr, /PLAN_BINDING_MISMATCH/);
+    const driftedRetirement = retire();
+    assert.notEqual(driftedRetirement.status, 0);
+    assert.match(driftedRetirement.stderr, /PLAN_BINDING_MISMATCH/);
+    assert.equal(fs.existsSync(path.join(root, baseline)), true);
+    write(plan, originalPlanBytes);
     const ready = retire(true);
     assert.equal(ready.status, 0, ready.stderr);
     assert.equal(JSON.parse(ready.stdout).status, 'baseline_history_retire_ready');

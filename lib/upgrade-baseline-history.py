@@ -194,7 +194,8 @@ def assert_retirement_references(root, candidate, version, expected, preimage, r
     plans = safe_path(root, UPGRADES + '/plans')
     for path in plans.iterdir():
         require(path.suffix == '.json' and not path.is_symlink(), 'RETIREMENT_PLAN_UNCLASSIFIED')
-        plan = json.loads(read(path))
+        plan_bytes = read(path)
+        plan = json.loads(plan_bytes)
         ident = plan['identity']
         if version not in (ident['from']['version'], ident['to']['version']):
             continue
@@ -203,6 +204,18 @@ def assert_retirement_references(root, candidate, version, expected, preimage, r
         require(cid == path.stem == 'scaffold-' + digest[:24] and plan['plan_sha256'] == 'sha256:' + digest, 'PLAN_CHECKSUM_DRIFT')
         require(latest.get(cid, {}).get('status') in ('verified', 'recovered', 'blocked'), 'RETIREMENT_PLAN_UNSETTLED')
         require(latest[cid].get('plan_sha256') == plan['plan_sha256'], 'RETIREMENT_JOURNAL_IDENTITY_DRIFT')
+        # Use the existing CLI recover-plan binding contract, including the
+        # complete plan file digest (not just its identity/actions digest).
+        # This runs inside the native retirement lock for actual writes.
+        relative = path.relative_to(root).as_posix()
+        binding_path = safe_path(root, UPGRADES + '/engine-bindings/' + sha(relative.encode('utf8')) + '.json')
+        if binding_path.exists():
+            binding = json.loads(read(binding_path))
+            require(binding.get('protocol') == 'peanut.cli-template-upgrade-binding.v1'
+                    and binding.get('root') == str(root)
+                    and binding.get('plan_path') == relative
+                    and binding.get('plan_file_sha256') == sha(plan_bytes)
+                    and binding.get('plan_sha256') == plan['plan_sha256'], 'PLAN_BINDING_MISMATCH')
         if ident['from']['version'] == version:
             source = Path(plan['manifest_paths']['from'])
             require(source == root / recorded and ident['from']['manifest_sha256'] == 'sha256:' + expected[recorded]['sha256'], 'RETIREMENT_OTHER_BASELINE_REQUIRED')
