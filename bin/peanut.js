@@ -40,6 +40,9 @@ const commandHelp = {
         + '       peanut upgrade [--check|--plan|--yes] --archive <template.tgz> --manifest <template.json> [--source-checkout <official-source-checkout>] [--baseline-mode-manifest <exact-old-release.json>] [--path <application>]\n'
         + '       peanut upgrade --apply-plan <plan> [--confirm-plan-sha256 <digest> --preserve-paths <paths|-> --replace-paths <paths|->] [--confirm-major-upgrade] [--path <application>]\n'
         + '       peanut upgrade --recover-plan <plan> [--path <application>]\n'
+        + '       peanut upgrade --resolve-plan <plan> --confirm-plan-sha256 <sha256:...> --preserve-paths <paths|-> --replace-paths <paths|-> [--path <application>]\n'
+        + '       peanut upgrade --verify-plan <plan> [--path <application>]\n'
+        + '       peanut upgrade --journal-plan <plan> [--path <application>]\n'
         + '       peanut upgrade --prune [--keep-backups <count>] [--path <application>] (read-only retention preview)\n'
         + '       peanut upgrade --restore-baseline <plan> --baseline-archive <file> --baseline-archive-sha256 <sha256> [--check] [--path <application>]\n'
         + '       peanut upgrade --retire-baseline <plan> --baseline-archive <file> --baseline-archive-sha256 <sha256> [--check] [--path <application>]\n'
@@ -273,10 +276,11 @@ async function chooseCreateEdition(options) {
 function parseUpgradeArguments(raw) {
     const values = {};
     const map = new Map([
-        ['--path', 'path'], ['--ref', 'ref'], ['--channel', 'channel'], ['--apply-plan', 'applyPlan'],
-        ['--recover-plan', 'recoverPlan'], ['--confirm-plan-sha256', 'confirmPlanSha256'],
+        ['--path', 'path'], ['--ref', 'ref'], ['--channel', 'channel'], ['--apply-plan', 'applyPlan'], ['--resolve-plan','resolvePlan'],
+        ['--recover-plan', 'recoverPlan'], ['--verify-plan','verifyPlan'], ['--journal-plan','journalPlan'], ['--confirm-plan-sha256', 'confirmPlanSha256'],
         ['--preserve-paths', 'preservePaths'], ['--replace-paths', 'replacePaths'],
         ['--archive', 'archive'], ['--manifest', 'manifest'], ['--baseline-mode-manifest', 'baselineModeManifest'],
+        ['--expected-archive-sha256','expectedArchiveSha256'],['--expected-metadata-sha256','expectedMetadataSha256'],['--expected-candidate-lock-sha256','expectedCandidateLockSha256'],
         ['--source-checkout', 'sourceCheckout'],
         ['--coordinator-root', 'coordinatorRoot'], ['--coordinator-commit', 'coordinatorCommit'],
         ['--installation-source-commit', 'installationSourceCommit'],
@@ -306,10 +310,12 @@ function parseUpgradeArguments(raw) {
         || (!values.restoreBaseline && !values.retireBaseline && (values.baselineArchive !== undefined || values.baselineArchiveSha256 !== undefined))
         || (values.prune && Object.keys(values).some(key => !['path', 'prune', 'keepBackups'].includes(key)))
         || (!values.prune && values.keepBackups !== undefined)
-        || [values.check, values.plan, values.applyPlan, values.recoverPlan, values.yes].filter(Boolean).length > 1
-        || ((values.applyPlan || values.recoverPlan) && (values.ref || values.channel || values.archive || values.manifest || values.baselineModeManifest || values.sourceCheckout))
+        || [values.check, values.plan, values.applyPlan, values.resolvePlan, values.recoverPlan, values.verifyPlan, values.journalPlan, values.yes].filter(Boolean).length > 1
+        || ((values.applyPlan || values.resolvePlan || values.recoverPlan || values.verifyPlan || values.journalPlan) && (values.ref || values.channel || values.archive || values.manifest || values.baselineModeManifest || values.sourceCheckout))
+        || (['expectedArchiveSha256','expectedMetadataSha256','expectedCandidateLockSha256'].some(k=>values[k]!==undefined)
+            && (!values.ref||(!values.check&&!values.plan)||values.archive||values.manifest||!['expectedArchiveSha256','expectedMetadataSha256','expectedCandidateLockSha256'].every(k=>/^[a-f0-9]{64}$/.test(values[k]??''))))
         || (values.sourceCheckout && (!values.archive || !values.manifest || values.ref || values.channel))
-        || ((values.confirmPlanSha256 || values.preservePaths || values.replacePaths) && !values.applyPlan)) {
+        || ((values.confirmPlanSha256 || values.preservePaths || values.replacePaths) && !values.applyPlan && !values.resolvePlan)) {
         throw new Error('PEANUT_UPGRADE_ARGUMENTS_INVALID');
     }
     return values;

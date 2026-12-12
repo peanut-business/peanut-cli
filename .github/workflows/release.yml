@@ -56,7 +56,7 @@ jobs:
             || p.repository?.url !== 'https://github.com/peanut-business/peanut-cli.git'
             || p.publishConfig?.access !== 'public'
             || p.license !== 'Apache-2.0'
-            || JSON.stringify(p.bin) !== JSON.stringify({peanut: 'bin/peanut.js'})
+            || JSON.stringify(p.bin) !== JSON.stringify({peanut: 'bin/peanut.js', 'peanut-runner': 'bin/peanut-runner.js'})
             || JSON.stringify(p.files) !== JSON.stringify(['bin', 'lib', 'recipes', 'README.md', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md'])
             || ['dependencies', 'optionalDependencies', 'peerDependencies', 'devDependencies', 'bundledDependencies', 'bundleDependencies']
               .some(key => Object.keys(p[key] ?? {}).length || p[key] === true)
@@ -123,7 +123,7 @@ jobs:
                       assert content == source.read_bytes(), f'Package source bytes differ: {path}'
                   records[path] = {'sha256': hashlib.sha256(content).hexdigest(), 'mode': entry.mode}
           assert set(records) == expected, 'Package omitted a declared source file'
-          assert records['bin/peanut.js']['mode'] == 0o755
+          assert records['bin/peanut.js']['mode'] == records['bin/peanut-runner.js']['mode'] == 0o755
           receipt = {'schema_version': 1, 'package': '@peanut-admin/cli', 'version': version,
               'repository': 'https://github.com/peanut-business/peanut-cli.git',
               'tag': os.environ['GITHUB_REF_NAME'], 'source_commit': os.environ['GITHUB_SHA'],

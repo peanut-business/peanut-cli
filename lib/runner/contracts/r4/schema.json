@@ -1,0 +1,1029 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "AUTH_INVALID",
+            "SIGNATURE_INVALID",
+            "TIME_INVALID",
+            "REPLAY_CONFLICT",
+            "IDEMPOTENCY_CONFLICT",
+            "TENANT_SCOPE_DENIED",
+            "SCOPE_DENIED",
+            "DEVICE_REVOKED",
+            "GRANT_EXPIRED",
+            "GRANT_CONFLICT",
+            "BINDING_REVISION_MISMATCH",
+            "BINDING_QUARANTINED",
+            "CAPTURE_CONFLICT",
+            "CAPTURE_ROLLBACK",
+            "SCHEMA_INVALID",
+            "TASK_EXPIRED",
+            "TASK_MISMATCH",
+            "NOT_FOUND",
+            "BUSY",
+            "UNSUPPORTED"
+          ]
+        },
+        "correlation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "correlation_id",
+        "retryable"
+      ],
+      "additionalProperties": false
+    },
+    "request_message": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "peanut-development/runner/r4"
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^https://[a-z0-9.-]+(?::[0-9]{1,5})?$(?![\\s\\S])"
+        },
+        "method": {
+          "const": "POST"
+        },
+        "path": {
+          "const": "/runner-api/v1/preflight-evidence"
+        },
+        "tenant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "pattern": "^[1-9][0-9]{0,18}$(?![\\s\\S])"
+        },
+        "runner_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "installation_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "direction": {
+          "const": "request"
+        },
+        "issued_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nonce": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[0-9a-f]{32}$(?![\\s\\S])"
+        },
+        "payload": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "protocol",
+        "audience",
+        "method",
+        "path",
+        "tenant_id",
+        "runner_id",
+        "installation_epoch",
+        "request_id",
+        "key_id",
+        "direction",
+        "issued_at",
+        "nonce",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "response_message": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "peanut-development/runner/r4"
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "pattern": "^https://[a-z0-9.-]+(?::[0-9]{1,5})?$(?![\\s\\S])"
+        },
+        "method": {
+          "const": "POST"
+        },
+        "path": {
+          "const": "/runner-api/v1/preflight-evidence"
+        },
+        "tenant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 19,
+          "pattern": "^[1-9][0-9]{0,18}$(?![\\s\\S])"
+        },
+        "runner_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "installation_epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "key_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "direction": {
+          "const": "response"
+        },
+        "issued_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "request_nonce": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[0-9a-f]{32}$(?![\\s\\S])"
+        },
+        "request_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "http_status": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 599
+        },
+        "payload": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "protocol",
+        "audience",
+        "method",
+        "path",
+        "tenant_id",
+        "runner_id",
+        "installation_epoch",
+        "request_id",
+        "key_id",
+        "direction",
+        "issued_at",
+        "request_nonce",
+        "request_sha256",
+        "http_status",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/request_message"
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]{86}$(?![\\s\\S])"
+        }
+      },
+      "required": [
+        "message",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/response_message"
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 86,
+          "pattern": "^[A-Za-z0-9_-]{86}$(?![\\s\\S])"
+        }
+      },
+      "required": [
+        "message",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "r4_host_row": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "^(?!/)[A-Za-z0-9_./@+ -]{1,240}$(?![\\s\\S])"
+        },
+        "classification": {
+          "enum": [
+            "managed",
+            "generated-managed"
+          ]
+        },
+        "state": {
+          "enum": [
+            "modified",
+            "missing",
+            "unknown"
+          ]
+        },
+        "baseline_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actual_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "classification",
+        "state",
+        "baseline_sha256",
+        "actual_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "r4_host": {
+      "type": "object",
+      "properties": {
+        "inventory_total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "app_owned": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "matched": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "modified": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/r4_host_row"
+          },
+          "maxItems": 256
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "content_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "inventory_conflict_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2048
+        },
+        "inventory_conflicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/r4_inventory_conflict"
+          },
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "inventory_total",
+        "app_owned",
+        "matched",
+        "modified",
+        "missing",
+        "unknown",
+        "rows",
+        "truncated",
+        "content_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "r4_dependency": {
+      "type": "object",
+      "properties": {
+        "module_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-z][a-z0-9_.-]{0,95}$(?![\\s\\S])"
+        },
+        "constraint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[0-9A-Za-z .^~<>=|*,+_-]+$(?![\\s\\S])"
+        }
+      },
+      "required": [
+        "module_key",
+        "constraint"
+      ],
+      "additionalProperties": false
+    },
+    "r4_module": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-z][a-z0-9_.-]{0,95}$(?![\\s\\S])"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$(?![\\s\\S])"
+        },
+        "dependency_state": {
+          "enum": [
+            "observed",
+            "unknown"
+          ]
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/r4_dependency"
+          },
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "key",
+        "version",
+        "dependency_state",
+        "dependencies"
+      ],
+      "additionalProperties": false
+    },
+    "r4_target": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$(?![\\s\\S])"
+        },
+        "edition": {
+          "enum": [
+            "standalone",
+            "multi-tenant"
+          ]
+        },
+        "archive_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "metadata_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "source_commit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[0-9a-f]{40}$(?![\\s\\S])"
+        },
+        "source_tree": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[0-9a-f]{40}$(?![\\s\\S])"
+        },
+        "channel": {
+          "enum": [
+            "development",
+            "stable",
+            "prerelease"
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "edition",
+        "archive_sha256",
+        "metadata_sha256",
+        "source_commit",
+        "source_tree",
+        "channel"
+      ],
+      "additionalProperties": false
+    },
+    "r4_native": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "not_run",
+            "up_to_date",
+            "ready",
+            "blocked",
+            "source_range_unsupported",
+            "source_identity_mismatch",
+            "source_identity_unknown",
+            "source_ahead",
+            "source_diverged",
+            "unsupported",
+            "failed"
+          ]
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/r4_target"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plan_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plan_file_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "automatic": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "preserved": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "conflicts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "reason": {
+          "enum": [
+            "none",
+            "no_applicable_change",
+            "native_conflict",
+            "native_rejected",
+            "input_changed",
+            "no_native_plan",
+            "not_trusted"
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/r4_native_row"
+          },
+          "maxItems": 256
+        },
+        "actions_truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "target",
+        "plan_sha256",
+        "plan_file_sha256",
+        "automatic",
+        "preserved",
+        "conflicts",
+        "reason",
+        "actions",
+        "actions_truncated"
+      ],
+      "additionalProperties": false
+    },
+    "r4_evidence": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "dev.preflight.r4"
+        },
+        "report_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "binding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "binding_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "observed_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "module_lock_sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        },
+        "host": {
+          "$ref": "#/definitions/r4_host"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/r4_module"
+          },
+          "maxItems": 512
+        },
+        "native": {
+          "$ref": "#/definitions/r4_native"
+        },
+        "core": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/r4_core_fact"
+          },
+          "maxItems": 25
+        },
+        "r5_candidate": {
+          "$ref": "#/definitions/r4_r5_candidate"
+        },
+        "recheck": {
+          "$ref": "#/definitions/r4_recheck"
+        }
+      },
+      "required": [
+        "schema",
+        "report_id",
+        "binding_id",
+        "binding_revision",
+        "observed_at",
+        "manifest_sha256",
+        "module_lock_sha256",
+        "host",
+        "modules",
+        "native"
+      ],
+      "additionalProperties": false
+    },
+    "r4_result": {
+      "type": "object",
+      "properties": {
+        "report_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "stored": {
+          "const": true
+        }
+      },
+      "required": [
+        "report_id",
+        "stored"
+      ],
+      "additionalProperties": false
+    },
+    "r4_native_row": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "^(?!/)[A-Za-z0-9_./@+ -]{1,240}$(?![\\s\\S])"
+        },
+        "classification": {
+          "enum": [
+            "managed",
+            "generated-managed",
+            "app-owned"
+          ]
+        },
+        "action": {
+          "enum": [
+            "preserve",
+            "replace",
+            "create",
+            "delete",
+            "regenerate",
+            "rename",
+            "conflict",
+            "other"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-z][a-z0-9_]{0,79}$(?![\\s\\S])"
+        },
+        "conflict": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "classification",
+        "action",
+        "reason",
+        "conflict"
+      ],
+      "additionalProperties": false
+    },
+    "r4_inventory_conflict": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "^(?!/)[A-Za-z0-9_./@+ -]{1,240}$(?![\\s\\S])"
+        },
+        "record_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 4096
+        },
+        "classifications": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "managed",
+              "generated-managed",
+              "app-owned"
+            ]
+          },
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "path",
+        "record_count",
+        "classifications"
+      ],
+      "additionalProperties": false
+    },
+    "r4_core_fact": {
+      "type": "object",
+      "properties": {
+        "client": {
+          "enum": [
+            "php",
+            "web",
+            "platform",
+            "pc",
+            "uniapp"
+          ]
+        },
+        "package": {
+          "enum": [
+            "peanut-admin/core",
+            "@peanut-admin/client",
+            "@peanut-admin/vue",
+            "@peanut-admin/ui-vue",
+            "@peanut-admin/nuxt",
+            "@peanut-admin/uniapp",
+            "@peanut-admin/testing"
+          ]
+        },
+        "declared_kind": {
+          "enum": [
+            "constraint",
+            "local_reference",
+            "other",
+            "unknown"
+          ]
+        },
+        "declared_constraint": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "^[0-9A-Za-z .^~<>=|*,+_-]+$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contract_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locked_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "installed_package",
+            "authorized_local_path",
+            "local_copy",
+            "missing",
+            "unknown"
+          ]
+        },
+        "reference_match": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "client",
+        "package",
+        "declared_kind",
+        "declared_constraint",
+        "contract_version",
+        "locked_version",
+        "observed_version",
+        "origin",
+        "reference_match"
+      ],
+      "additionalProperties": false
+    },
+    "r4_r5_candidate": {
+      "type": "object",
+      "properties": {
+        "from_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "from_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "from_tree": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "pre_state_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "engine_binding_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "php_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "tooling_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "root_id": {
+          "type": "string",
+          "pattern": "^root_[a-f0-9]{48}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 53
+        },
+        "scope_id": {
+          "type": "string",
+          "pattern": "^scope_[a-f0-9]{48}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 54
+        },
+        "selection_channel": {
+          "enum": [
+            "development",
+            "stable",
+            "prerelease"
+          ]
+        }
+      },
+      "required": [
+        "from_version",
+        "from_commit",
+        "from_tree",
+        "pre_state_sha256",
+        "engine_binding_sha256",
+        "php_sha256",
+        "tooling_sha256",
+        "root_id",
+        "scope_id",
+        "selection_channel"
+      ],
+      "additionalProperties": false
+    },
+    "r4_recheck": {
+      "type": "object",
+      "properties": {
+        "original_report_id": {
+          "type": "string",
+          "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])",
+          "minLength": 35,
+          "maxLength": 35
+        },
+        "native_only_paths": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8192
+        }
+      },
+      "required": [
+        "original_report_id",
+        "native_only_paths"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

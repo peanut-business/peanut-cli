@@ -1,0 +1,3601 @@
+{
+  "fixture_notice": "Ephemeral generated synthetic key pairs; only public keys and signed non-production fixtures are stored. No usable pairing grant, credential or private key.",
+  "revision": "2.1-r0.1",
+  "now": 1796895600,
+  "audience": "https://runner.example.test",
+  "public_keys": {
+    "device": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+    "center": "LDuRGWAVX6S75ABzyXXytGru780nW_GmW-wMNI-xGvs"
+  },
+  "request_cases": [
+    {
+      "name": "valid_observation",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected_status": 200,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "tampered_payload",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": true,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected_status": 401,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "expired_timestamp",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895299,
+          "request_id": "fixture-request-3",
+          "nonce": "00000000000000000000000000000003",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "4tQ_fy6TSn2rQvw_s5jZWYqmnb8PXn2LLcaVAq3MkWM0i-3svmv3JGjtpf5YJD943HWDoqX-WFwb2P31pD51Aw"
+      },
+      "expected_status": 401,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "future_timestamp",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895901,
+          "request_id": "fixture-request-4",
+          "nonce": "00000000000000000000000000000004",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "jO3CZoE0iT-zmr6jX2HDl-l9842vs843k4L4P9ZREWgEQrWFZlM1LluurIA9km3tw6V9GRBIjacyTRNCT6K-Bg"
+      },
+      "expected_status": 401,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "clock_boundary",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895300,
+          "request_id": "fixture-request-5",
+          "nonce": "00000000000000000000000000000005",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "IjF0MhONh3yx6CMBBSwQHxhso3e6lqHA66TSAF4BONXk3SFqot22CSWm7PKhb_yR2HbZmW7hH8HYJlPlS1OOAQ"
+      },
+      "expected_status": 200,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "cross_tenant_signed_claim",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "2",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-6",
+          "nonce": "00000000000000000000000000000006",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "SOVIEZLJwJjUSXMm_njdZYh_fF0edhRpZuF8N6T70viIIoIgTY14CVIDkmgXCjiY1jDQOHSDR2d4lnPrk-y3Dw"
+      },
+      "expected_status": 403,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "cross_tenant_host",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected_status": 403,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "2",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "revoked_device",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected_status": 401,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "revoked"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "wrong_audience",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://other.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-7",
+          "nonce": "00000000000000000000000000000007",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "XPhlknyoGLmwCDYd9-ui5i55h123cg8ppvTkZUSrIvyM32Q_qBRSH9hY6pH_BnRph1Lxqs7zg7bPQQAl-wPxAA"
+      },
+      "expected_status": 401,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "path_swap",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected_status": 401,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/heartbeat",
+      "now": 1796895600
+    },
+    {
+      "name": "comparison_rejected",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-2",
+          "nonce": "00000000000000000000000000000002",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            },
+            "comparison": {}
+          }
+        },
+        "signature": "LoYTkIKIxXl5kJQJjZfO4GDxJlyaUNGXMPoyjJTKo4GK_DFOCZZs_TgpmfzEsUWX5xTHH5r6oYWohPQpxCwsAg"
+      },
+      "expected_status": 422,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "wrong_epoch",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 2,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-8",
+          "nonce": "00000000000000000000000000000008",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "2cjBH28JCAaw7twyMTHYu8IiptTNoKYfryIvlZZAhmNyDnibK8Pu4scJRsQlsbqgqItS14VovT__XZN2AEijCw"
+      },
+      "expected_status": 401,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "wrong_runner",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "other-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-9",
+          "nonce": "00000000000000000000000000000009",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "hAgg_i894RJIy_T1GZfb43t5s9Uo4C_rtCuNYozN67L0DAFl93flDRkB38WoTa6S9MSnzPvaj5QMKQa-3aMhCw"
+      },
+      "expected_status": 401,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600
+    },
+    {
+      "name": "valid_heartbeat",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/heartbeat",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-10",
+          "nonce": "0000000000000000000000000000000a",
+          "payload": {
+            "runner_version": "0.0.1",
+            "cli_version": "0.3.9",
+            "capabilities": [
+              "collect",
+              "discover"
+            ],
+            "counter_proofs": []
+          }
+        },
+        "signature": "VxfzpI0iF0zE6byWp_EfFN7QaBU4HRB-kWVjv3MoPblC1AtkDqvxm8S2Jfg61tZe7WE_Ts9yDkiV8MCTnfFBBg"
+      },
+      "expected_status": 200,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/heartbeat",
+      "now": 1796895600
+    },
+    {
+      "name": "valid_poll",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/poll",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-11",
+          "nonce": "0000000000000000000000000000000b",
+          "payload": {
+            "limit": 2
+          }
+        },
+        "signature": "Sa_4jzRLOkf2qhSPn4A_E8L918fF6GYcz2zSwL68wLDLAYmd_fXN4BqIUT6d3eSaEAuLXO-dKcNxZpErEiKNAg"
+      },
+      "expected_status": 200,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/poll",
+      "now": 1796895600
+    },
+    {
+      "name": "valid_ack",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/task-ack",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-12",
+          "nonce": "0000000000000000000000000000000c",
+          "payload": {
+            "task_id": "fixture-refresh",
+            "outcome": "accepted"
+          }
+        },
+        "signature": "22fgu9d3FYWCHl554ko0doplJgHrD7FrNXcNzdSbN9Jv7KN1fu7Nf0VfmNjKzYJNi5BXRYVj4pKq5jHuqDYnDQ"
+      },
+      "expected_status": 200,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/task-ack",
+      "now": 1796895600
+    },
+    {
+      "name": "arbitrary_command_rejected",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/task-ack",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-13",
+          "nonce": "0000000000000000000000000000000d",
+          "payload": {
+            "task_id": "fixture-refresh",
+            "outcome": "accepted",
+            "command": "not permitted"
+          }
+        },
+        "signature": "sDm3UTSx7Rd3d-C0Z0KpaZ16d74uytcm7LrFPZb4b0k_WKjdCFer4QtKotX8gqcroeyIMs38MSZPvhsoLRVaBw"
+      },
+      "expected_status": 422,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": "1",
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/task-ack",
+      "now": 1796895600
+    },
+    {
+      "name": "unregistered_host",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected_status": 403,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": null,
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600,
+      "ingress_registered": false
+    },
+    {
+      "name": "registered_neutral_ingress",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected_status": 200,
+      "context": {
+        "tenant_id": "1",
+        "runner_id": "fixture-runner",
+        "installation_epoch": 1,
+        "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+        "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+        "state": "active"
+      },
+      "host_tenant_id": null,
+      "audience": "https://runner.example.test",
+      "actual_path": "/runner-api/v1/observations",
+      "now": 1796895600,
+      "ingress_registered": true
+    }
+  ],
+  "raw_cases": [
+    {
+      "name": "canonical_wire",
+      "raw": "{\"message\":{\"audience\":\"https://runner.example.test\",\"direction\":\"request\",\"installation_epoch\":1,\"issued_at\":1796895600,\"key_id\":\"b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31\",\"method\":\"POST\",\"nonce\":\"00000000000000000000000000000001\",\"path\":\"/runner-api/v1/observations\",\"payload\":{\"binding_id\":\"fixture-binding\",\"binding_revision\":3,\"capture_seq\":7,\"facts\":{\"composer\":{\"core_declared\":\"5.1.4\",\"core_locked\":\"v5.1.4\",\"core_resolved\":\"v5.1.4\",\"lock_sha256\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"origin\":\"installed_package\",\"state\":\"observed\"},\"frontend_locks\":{\"entries\":[{\"client\":\"web\",\"kind\":\"pnpm\",\"sha256\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"state\":\"observed\"}],\"state\":\"observed\"},\"git\":{\"ahead\":0,\"behind\":0,\"branch\":\"dev\",\"dirty\":false,\"head\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"repository_state\":\"independent\",\"state\":\"observed\",\"upstream_checked_at\":null},\"manifest\":{\"edition\":\"multi-tenant\",\"kind\":\"application\",\"scaffold_version\":\"5.1.28\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"state\":\"observed\",\"version\":\"0.1.0\"},\"module_lock\":{\"entries\":[{\"key\":\"peanut.file\",\"manifest_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"payload_sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"source_type\":\"canonical-contents\",\"version\":\"1.0.52\"}],\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"state\":\"observed\"},\"services\":{\"entries\":[{\"container_id\":null,\"endpoint_id\":\"fixture-web\",\"identity_state\":\"matched\",\"listener_state\":\"listening\",\"pid\":1234,\"port\":20283,\"role\":\"admin\",\"runtime_installation_state\":\"unverified\",\"runtime_lock_sha256\":null,\"runtime_manifest_sha256\":null}],\"state\":\"observed\"}},\"observation_id\":\"fixture-observation-7\",\"observed_at\":1796895600,\"schema\":\"dev.observation.v1\",\"task_id\":\"fixture-refresh\"},\"protocol\":\"peanut-development/runner/v1\",\"request_id\":\"fixture-request-1\",\"runner_id\":\"fixture-runner\",\"tenant_id\":\"1\"},\"signature\":\"j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg\"}",
+      "expected": true
+    },
+    {
+      "name": "duplicate_key",
+      "raw": "{\"message\":{\"audience\":\"https://runner.example.test\",\"direction\":\"request\",\"installation_epoch\":1,\"issued_at\":1796895600,\"key_id\":\"b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31\",\"method\":\"POST\",\"nonce\":\"00000000000000000000000000000001\",\"path\":\"/runner-api/v1/observations\",\"payload\":{\"binding_id\":\"fixture-binding\",\"binding_revision\":3,\"capture_seq\":7,\"facts\":{\"composer\":{\"core_declared\":\"5.1.4\",\"core_locked\":\"v5.1.4\",\"core_resolved\":\"v5.1.4\",\"lock_sha256\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"origin\":\"installed_package\",\"state\":\"observed\"},\"frontend_locks\":{\"entries\":[{\"client\":\"web\",\"kind\":\"pnpm\",\"sha256\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"state\":\"observed\"}],\"state\":\"observed\"},\"git\":{\"ahead\":0,\"behind\":0,\"branch\":\"dev\",\"dirty\":false,\"head\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"repository_state\":\"independent\",\"state\":\"observed\",\"upstream_checked_at\":null},\"manifest\":{\"edition\":\"multi-tenant\",\"kind\":\"application\",\"scaffold_version\":\"5.1.28\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"state\":\"observed\",\"version\":\"0.1.0\"},\"module_lock\":{\"entries\":[{\"key\":\"peanut.file\",\"manifest_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"payload_sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"source_type\":\"canonical-contents\",\"version\":\"1.0.52\"}],\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"state\":\"observed\"},\"services\":{\"entries\":[{\"container_id\":null,\"endpoint_id\":\"fixture-web\",\"identity_state\":\"matched\",\"listener_state\":\"listening\",\"pid\":1234,\"port\":20283,\"role\":\"admin\",\"runtime_installation_state\":\"unverified\",\"runtime_lock_sha256\":null,\"runtime_manifest_sha256\":null}],\"state\":\"observed\"}},\"observation_id\":\"fixture-observation-7\",\"observed_at\":1796895600,\"schema\":\"dev.observation.v1\",\"task_id\":\"fixture-refresh\"},\"protocol\":\"peanut-development/runner/v1\",\"request_id\":\"fixture-request-1\",\"runner_id\":\"fixture-runner\",\"tenant_id\":\"1\"},\"message\":{\"audience\":\"https://runner.example.test\",\"direction\":\"request\",\"installation_epoch\":1,\"issued_at\":1796895600,\"key_id\":\"b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31\",\"method\":\"POST\",\"nonce\":\"00000000000000000000000000000001\",\"path\":\"/runner-api/v1/observations\",\"payload\":{\"binding_id\":\"fixture-binding\",\"binding_revision\":3,\"capture_seq\":7,\"facts\":{\"composer\":{\"core_declared\":\"5.1.4\",\"core_locked\":\"v5.1.4\",\"core_resolved\":\"v5.1.4\",\"lock_sha256\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"origin\":\"installed_package\",\"state\":\"observed\"},\"frontend_locks\":{\"entries\":[{\"client\":\"web\",\"kind\":\"pnpm\",\"sha256\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"state\":\"observed\"}],\"state\":\"observed\"},\"git\":{\"ahead\":0,\"behind\":0,\"branch\":\"dev\",\"dirty\":false,\"head\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"repository_state\":\"independent\",\"state\":\"observed\",\"upstream_checked_at\":null},\"manifest\":{\"edition\":\"multi-tenant\",\"kind\":\"application\",\"scaffold_version\":\"5.1.28\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"state\":\"observed\",\"version\":\"0.1.0\"},\"module_lock\":{\"entries\":[{\"key\":\"peanut.file\",\"manifest_sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"payload_sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"source_type\":\"canonical-contents\",\"version\":\"1.0.52\"}],\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"state\":\"observed\"},\"services\":{\"entries\":[{\"container_id\":null,\"endpoint_id\":\"fixture-web\",\"identity_state\":\"matched\",\"listener_state\":\"listening\",\"pid\":1234,\"port\":20283,\"role\":\"admin\",\"runtime_installation_state\":\"unverified\",\"runtime_lock_sha256\":null,\"runtime_manifest_sha256\":null}],\"state\":\"observed\"}},\"observation_id\":\"fixture-observation-7\",\"observed_at\":1796895600,\"schema\":\"dev.observation.v1\",\"task_id\":\"fixture-refresh\"},\"protocol\":\"peanut-development/runner/v1\",\"request_id\":\"fixture-request-1\",\"runner_id\":\"fixture-runner\",\"tenant_id\":\"1\"},\"signature\":\"j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg\"}",
+      "expected": false
+    },
+    {
+      "name": "noncanonical_whitespace",
+      "raw": "{\n  \"message\": {\n    \"protocol\": \"peanut-development/runner/v1\",\n    \"direction\": \"request\",\n    \"audience\": \"https://runner.example.test\",\n    \"method\": \"POST\",\n    \"path\": \"/runner-api/v1/observations\",\n    \"tenant_id\": \"1\",\n    \"runner_id\": \"fixture-runner\",\n    \"installation_epoch\": 1,\n    \"key_id\": \"b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31\",\n    \"issued_at\": 1796895600,\n    \"request_id\": \"fixture-request-1\",\n    \"nonce\": \"00000000000000000000000000000001\",\n    \"payload\": {\n      \"schema\": \"dev.observation.v1\",\n      \"observation_id\": \"fixture-observation-7\",\n      \"binding_id\": \"fixture-binding\",\n      \"binding_revision\": 3,\n      \"capture_seq\": 7,\n      \"observed_at\": 1796895600,\n      \"task_id\": \"fixture-refresh\",\n      \"facts\": {\n        \"manifest\": {\n          \"state\": \"observed\",\n          \"kind\": \"application\",\n          \"version\": \"0.1.0\",\n          \"edition\": \"multi-tenant\",\n          \"scaffold_version\": \"5.1.28\",\n          \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n        },\n        \"module_lock\": {\n          \"state\": \"observed\",\n          \"sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n          \"entries\": [\n            {\n              \"key\": \"peanut.file\",\n              \"version\": \"1.0.52\",\n              \"source_type\": \"canonical-contents\",\n              \"manifest_sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n              \"payload_sha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"\n            }\n          ]\n        },\n        \"composer\": {\n          \"state\": \"observed\",\n          \"lock_sha256\": \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\n          \"core_declared\": \"5.1.4\",\n          \"core_locked\": \"v5.1.4\",\n          \"core_resolved\": \"v5.1.4\",\n          \"origin\": \"installed_package\"\n        },\n        \"frontend_locks\": {\n          \"state\": \"observed\",\n          \"entries\": [\n            {\n              \"client\": \"web\",\n              \"state\": \"observed\",\n              \"kind\": \"pnpm\",\n              \"sha256\": \"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\"\n            }\n          ]\n        },\n        \"git\": {\n          \"state\": \"observed\",\n          \"head\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n          \"branch\": \"dev\",\n          \"dirty\": false,\n          \"ahead\": 0,\n          \"behind\": 0,\n          \"upstream_checked_at\": null,\n          \"repository_state\": \"independent\"\n        },\n        \"services\": {\n          \"state\": \"observed\",\n          \"entries\": [\n            {\n              \"endpoint_id\": \"fixture-web\",\n              \"role\": \"admin\",\n              \"port\": 20283,\n              \"listener_state\": \"listening\",\n              \"identity_state\": \"matched\",\n              \"pid\": 1234,\n              \"container_id\": null,\n              \"runtime_manifest_sha256\": null,\n              \"runtime_lock_sha256\": null,\n              \"runtime_installation_state\": \"unverified\"\n            }\n          ]\n        }\n      }\n    }\n  },\n  \"signature\": \"j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg\"\n}",
+      "expected": false
+    },
+    {
+      "name": "lone_surrogate",
+      "raw": "{\"x\":\"\\ud800\"}",
+      "expected": false
+    },
+    {
+      "name": "unsafe_integer",
+      "raw": "{\"x\":9007199254740992}",
+      "expected": false
+    },
+    {
+      "name": "fraction",
+      "raw": "{\"x\":1.5}",
+      "expected": false
+    }
+  ],
+  "canonical_cases": [
+    {
+      "value": {
+        "z": "行 尾😀",
+        "a": 0,
+        "x": [
+          true,
+          null,
+          "a/b\n"
+        ]
+      },
+      "canonical": "{\"a\":0,\"x\":[true,null,\"a/b\\n\"],\"z\":\"行 尾😀\"}"
+    }
+  ],
+  "response_cases": [
+    {
+      "name": "valid_signed_response",
+      "request": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "response": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "response",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "request_id": "fixture-request-1",
+          "key_id": "f0d6b54d78a7a25c50a80ba51faf4a17b9bf6fdc98bac9c9f3b5e09868aeb3a8",
+          "issued_at": 1796895600,
+          "request_nonce": "00000000000000000000000000000001",
+          "request_sha256": "ecda3069eda16860e51fe00f81c9df33bb7404a1900f78a0cb718883c9a1efcb",
+          "http_status": 200,
+          "payload": {
+            "observation_id": "fixture-observation-7",
+            "disposition": "current",
+            "current_capture_seq": 7,
+            "task_id": "fixture-refresh"
+          }
+        },
+        "signature": "MxtlGmuyDIEp62T4v-SC8xxX40ZcZ7cnw42m7kxbvd1Bhw_pdLhNQme2Q2nm0s90UWENbdPhRef_7HzRgEYVDQ"
+      },
+      "expected": true
+    },
+    {
+      "name": "tampered_response",
+      "request": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "response": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "response",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "request_id": "fixture-request-1",
+          "key_id": "f0d6b54d78a7a25c50a80ba51faf4a17b9bf6fdc98bac9c9f3b5e09868aeb3a8",
+          "issued_at": 1796895600,
+          "request_nonce": "00000000000000000000000000000001",
+          "request_sha256": "ecda3069eda16860e51fe00f81c9df33bb7404a1900f78a0cb718883c9a1efcb",
+          "http_status": 200,
+          "payload": {
+            "observation_id": "fixture-observation-7",
+            "disposition": "current",
+            "current_capture_seq": 99,
+            "task_id": "fixture-refresh"
+          }
+        },
+        "signature": "MxtlGmuyDIEp62T4v-SC8xxX40ZcZ7cnw42m7kxbvd1Bhw_pdLhNQme2Q2nm0s90UWENbdPhRef_7HzRgEYVDQ"
+      },
+      "expected": false
+    },
+    {
+      "name": "cross_request_response",
+      "request": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/heartbeat",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-10",
+          "nonce": "0000000000000000000000000000000a",
+          "payload": {
+            "runner_version": "0.0.1",
+            "cli_version": "0.3.9",
+            "capabilities": [
+              "collect",
+              "discover"
+            ],
+            "counter_proofs": []
+          }
+        },
+        "signature": "VxfzpI0iF0zE6byWp_EfFN7QaBU4HRB-kWVjv3MoPblC1AtkDqvxm8S2Jfg61tZe7WE_Ts9yDkiV8MCTnfFBBg"
+      },
+      "response": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "response",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "request_id": "fixture-request-1",
+          "key_id": "f0d6b54d78a7a25c50a80ba51faf4a17b9bf6fdc98bac9c9f3b5e09868aeb3a8",
+          "issued_at": 1796895600,
+          "request_nonce": "00000000000000000000000000000001",
+          "request_sha256": "ecda3069eda16860e51fe00f81c9df33bb7404a1900f78a0cb718883c9a1efcb",
+          "http_status": 200,
+          "payload": {
+            "observation_id": "fixture-observation-7",
+            "disposition": "current",
+            "current_capture_seq": 7,
+            "task_id": "fixture-refresh"
+          }
+        },
+        "signature": "MxtlGmuyDIEp62T4v-SC8xxX40ZcZ7cnw42m7kxbvd1Bhw_pdLhNQme2Q2nm0s90UWENbdPhRef_7HzRgEYVDQ"
+      },
+      "expected": false
+    },
+    {
+      "name": "wrong_status",
+      "request": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "response": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "response",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "request_id": "fixture-request-1",
+          "key_id": "f0d6b54d78a7a25c50a80ba51faf4a17b9bf6fdc98bac9c9f3b5e09868aeb3a8",
+          "issued_at": 1796895600,
+          "request_nonce": "00000000000000000000000000000001",
+          "request_sha256": "ecda3069eda16860e51fe00f81c9df33bb7404a1900f78a0cb718883c9a1efcb",
+          "http_status": 200,
+          "payload": {
+            "observation_id": "fixture-observation-7",
+            "disposition": "current",
+            "current_capture_seq": 7,
+            "task_id": "fixture-refresh"
+          }
+        },
+        "signature": "MxtlGmuyDIEp62T4v-SC8xxX40ZcZ7cnw42m7kxbvd1Bhw_pdLhNQme2Q2nm0s90UWENbdPhRef_7HzRgEYVDQ"
+      },
+      "actual_status": 201,
+      "expected": false
+    },
+    {
+      "name": "enroll_response",
+      "request": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/enroll",
+          "tenant_id": "1",
+          "runner_id": null,
+          "installation_epoch": 0,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-14",
+          "nonce": "0000000000000000000000000000000e",
+          "payload": {
+            "grant_id": "fixture-grant",
+            "pairing_code": "fixture_only_not_a_real_pairing_code",
+            "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+            "device_name": "合成测试设备😀"
+          }
+        },
+        "signature": "YN9LwV77TLEjaRnPtcRWYkKBane-Rm2qJzWSNpE9kFjekK73m4KATHNlRl585qaLMoxjvgUTZrqKujxXMTw7AQ"
+      },
+      "response": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "response",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/enroll",
+          "tenant_id": "1",
+          "runner_id": null,
+          "installation_epoch": 0,
+          "request_id": "fixture-request-14",
+          "key_id": "f0d6b54d78a7a25c50a80ba51faf4a17b9bf6fdc98bac9c9f3b5e09868aeb3a8",
+          "issued_at": 1796895600,
+          "request_nonce": "0000000000000000000000000000000e",
+          "request_sha256": "582db0663a531640e4e0cb839381bc40f96ce0bc061a3fad5c0a72d7e6dc6d5f",
+          "http_status": 201,
+          "payload": {
+            "runner_id": "fixture-runner",
+            "installation_epoch": 1,
+            "center_public_key": "LDuRGWAVX6S75ABzyXXytGru780nW_GmW-wMNI-xGvs",
+            "state": "paired"
+          }
+        },
+        "signature": "tyX2sC3CJGBo21_vjd5Pm27UacxMkFikdbDnYSmvzu1k37BQqQrfGONEgA34Pu978UCqTFx1iSm1CN9K5jbcAQ"
+      },
+      "expected": true
+    }
+  ],
+  "enrollment": {
+    "grant": {
+      "grant_id": "fixture-grant",
+      "tenant_id": "1",
+      "code_sha256": "0b62542ffd3306e24e58dd04fc20ee47b6459d506572b88de7eb91384130ac1b",
+      "expires_at": 1796896200
+    },
+    "requests": [
+      {
+        "name": "first_enrollment",
+        "wire": {
+          "message": {
+            "protocol": "peanut-development/runner/v1",
+            "direction": "request",
+            "audience": "https://runner.example.test",
+            "method": "POST",
+            "path": "/runner-api/v1/enroll",
+            "tenant_id": "1",
+            "runner_id": null,
+            "installation_epoch": 0,
+            "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+            "issued_at": 1796895600,
+            "request_id": "fixture-request-14",
+            "nonce": "0000000000000000000000000000000e",
+            "payload": {
+              "grant_id": "fixture-grant",
+              "pairing_code": "fixture_only_not_a_real_pairing_code",
+              "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+              "device_name": "合成测试设备😀"
+            }
+          },
+          "signature": "YN9LwV77TLEjaRnPtcRWYkKBane-Rm2qJzWSNpE9kFjekK73m4KATHNlRl585qaLMoxjvgUTZrqKujxXMTw7AQ"
+        },
+        "expected": 201
+      },
+      {
+        "name": "same_enrollment_retry",
+        "wire": {
+          "message": {
+            "protocol": "peanut-development/runner/v1",
+            "direction": "request",
+            "audience": "https://runner.example.test",
+            "method": "POST",
+            "path": "/runner-api/v1/enroll",
+            "tenant_id": "1",
+            "runner_id": null,
+            "installation_epoch": 0,
+            "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+            "issued_at": 1796895600,
+            "request_id": "fixture-request-14",
+            "nonce": "0000000000000000000000000000000f",
+            "payload": {
+              "grant_id": "fixture-grant",
+              "pairing_code": "fixture_only_not_a_real_pairing_code",
+              "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+              "device_name": "合成测试设备😀"
+            }
+          },
+          "signature": "OgsHlhRuJ3s47mYHL6-GeJtqVKPxcA7afDNUe8DIQSYQ0ytlCs4XwUMojKGZPMKNKDlJAmyYoE4F_4_D07ZbBQ"
+        },
+        "expected": 201
+      },
+      {
+        "name": "same_request_changed_body",
+        "wire": {
+          "message": {
+            "protocol": "peanut-development/runner/v1",
+            "direction": "request",
+            "audience": "https://runner.example.test",
+            "method": "POST",
+            "path": "/runner-api/v1/enroll",
+            "tenant_id": "1",
+            "runner_id": null,
+            "installation_epoch": 0,
+            "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+            "issued_at": 1796895600,
+            "request_id": "fixture-request-14",
+            "nonce": "00000000000000000000000000000011",
+            "payload": {
+              "grant_id": "fixture-grant",
+              "pairing_code": "fixture_only_not_a_real_pairing_code",
+              "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+              "device_name": "另一个合成名"
+            }
+          },
+          "signature": "gzIflOqlNoX-t9TLk00tNWaJffIMS9jzmaRHT4YIYfGQZRSQQ7XsuRbP7zCcc6mHeq_00kfj1uaXnnWc3ffdDg"
+        },
+        "expected": 409
+      },
+      {
+        "name": "different_key_reuse",
+        "wire": {
+          "message": {
+            "protocol": "peanut-development/runner/v1",
+            "direction": "request",
+            "audience": "https://runner.example.test",
+            "method": "POST",
+            "path": "/runner-api/v1/enroll",
+            "tenant_id": "1",
+            "runner_id": null,
+            "installation_epoch": 0,
+            "key_id": "f0d6b54d78a7a25c50a80ba51faf4a17b9bf6fdc98bac9c9f3b5e09868aeb3a8",
+            "issued_at": 1796895600,
+            "request_id": "fixture-request-16",
+            "nonce": "00000000000000000000000000000010",
+            "payload": {
+              "grant_id": "fixture-grant",
+              "pairing_code": "fixture_only_not_a_real_pairing_code",
+              "public_key": "LDuRGWAVX6S75ABzyXXytGru780nW_GmW-wMNI-xGvs",
+              "device_name": "合成测试设备😀"
+            }
+          },
+          "signature": "Ci_Ftpm6ECMR6GSz1IJEsz7Exr1H66LEU20tG6PWmeJofr4lzOxh9aLKokppwp7lcV-uFWlc5bbeyM9jXcR_Cw"
+        },
+        "expected": 409
+      },
+      {
+        "name": "cross_tenant_host_enroll",
+        "wire": {
+          "message": {
+            "protocol": "peanut-development/runner/v1",
+            "direction": "request",
+            "audience": "https://runner.example.test",
+            "method": "POST",
+            "path": "/runner-api/v1/enroll",
+            "tenant_id": "1",
+            "runner_id": null,
+            "installation_epoch": 0,
+            "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+            "issued_at": 1796895600,
+            "request_id": "fixture-request-14",
+            "nonce": "0000000000000000000000000000000e",
+            "payload": {
+              "grant_id": "fixture-grant",
+              "pairing_code": "fixture_only_not_a_real_pairing_code",
+              "public_key": "844738ZfTyKxXzzl4nxyregT5fakKPO6aVLajAehmLA",
+              "device_name": "合成测试设备😀"
+            }
+          },
+          "signature": "YN9LwV77TLEjaRnPtcRWYkKBane-Rm2qJzWSNpE9kFjekK73m4KATHNlRl585qaLMoxjvgUTZrqKujxXMTw7AQ"
+        },
+        "host_tenant_id": "2",
+        "expected": 403
+      }
+    ]
+  },
+  "replay_cases": [
+    {
+      "name": "new_request",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected": "accepted"
+    },
+    {
+      "name": "exact_retry",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "j95yIyoC6bb73xZ-2fsKf272l7CdPfYXx-Ve_FFMquu7ni7rafDY1_1Tmao-TOxBM62V9hqYIfQeQj58ZqVBAg"
+      },
+      "expected": "duplicate"
+    },
+    {
+      "name": "fresh_nonce_same_intent",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000012",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 7,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "gQ9Hcq-gS_fKWR0PyLLM4M1H7fmT7MNjpzMXa2Pn5A5rYpzc0D3OiGAtYb3LYwoNP0DChLa6WEo3OnNlTeueDA"
+      },
+      "expected": "duplicate"
+    },
+    {
+      "name": "same_nonce_other_intent",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-19",
+          "nonce": "00000000000000000000000000000001",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 8,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "ByXM8t72oXdtE4UzZYmHOPMq6u4RwaJgCgGhRU3vk7FYRfdla8uUDviIbUtlxGa8sfXU7c9DPq2mYOt9WKlsBg"
+      },
+      "expected": "replay_conflict"
+    },
+    {
+      "name": "same_id_other_intent",
+      "wire": {
+        "message": {
+          "protocol": "peanut-development/runner/v1",
+          "direction": "request",
+          "audience": "https://runner.example.test",
+          "method": "POST",
+          "path": "/runner-api/v1/observations",
+          "tenant_id": "1",
+          "runner_id": "fixture-runner",
+          "installation_epoch": 1,
+          "key_id": "b99dd51a6a00fd96ff4736e7f3bd13e3a5d8b86a0952dcec94ae532c6d7f9d31",
+          "issued_at": 1796895600,
+          "request_id": "fixture-request-1",
+          "nonce": "00000000000000000000000000000014",
+          "payload": {
+            "schema": "dev.observation.v1",
+            "observation_id": "fixture-observation-7",
+            "binding_id": "fixture-binding",
+            "binding_revision": 3,
+            "capture_seq": 8,
+            "observed_at": 1796895600,
+            "task_id": "fixture-refresh",
+            "facts": {
+              "manifest": {
+                "state": "observed",
+                "kind": "application",
+                "version": "0.1.0",
+                "edition": "multi-tenant",
+                "scaffold_version": "5.1.28",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "module_lock": {
+                "state": "observed",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "entries": [
+                  {
+                    "key": "peanut.file",
+                    "version": "1.0.52",
+                    "source_type": "canonical-contents",
+                    "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                    "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+                  }
+                ]
+              },
+              "composer": {
+                "state": "observed",
+                "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+                "core_declared": "5.1.4",
+                "core_locked": "v5.1.4",
+                "core_resolved": "v5.1.4",
+                "origin": "installed_package"
+              },
+              "frontend_locks": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "client": "web",
+                    "state": "observed",
+                    "kind": "pnpm",
+                    "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+                  }
+                ]
+              },
+              "git": {
+                "state": "observed",
+                "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "branch": "dev",
+                "dirty": false,
+                "ahead": 0,
+                "behind": 0,
+                "upstream_checked_at": null,
+                "repository_state": "independent"
+              },
+              "services": {
+                "state": "observed",
+                "entries": [
+                  {
+                    "endpoint_id": "fixture-web",
+                    "role": "admin",
+                    "port": 20283,
+                    "listener_state": "listening",
+                    "identity_state": "matched",
+                    "pid": 1234,
+                    "container_id": null,
+                    "runtime_manifest_sha256": null,
+                    "runtime_lock_sha256": null,
+                    "runtime_installation_state": "unverified"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "signature": "QZdj8WH_780BVE2OSM_6gJucEQvMaodtO_LCsS6VsrXNNYaJBz-O1I-fAgAY3MZfE90aMs1Xe55NA2TTD56vAw"
+      },
+      "expected": "idempotency_conflict"
+    }
+  ],
+  "sequence_cases": [
+    {
+      "name": "initial",
+      "seq": 7,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "epoch": 1,
+      "revision": 3,
+      "expected": "current"
+    },
+    {
+      "name": "late_arrival",
+      "seq": 5,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "epoch": 1,
+      "revision": 3,
+      "expected": "historical"
+    },
+    {
+      "name": "identical_retry",
+      "seq": 7,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "epoch": 1,
+      "revision": 3,
+      "expected": "duplicate"
+    },
+    {
+      "name": "jump_allowed",
+      "seq": 10,
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "epoch": 1,
+      "revision": 3,
+      "expected": "current"
+    },
+    {
+      "name": "old_epoch",
+      "seq": 99,
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "epoch": 0,
+      "revision": 3,
+      "expected": "stale_binding"
+    },
+    {
+      "name": "same_sequence_conflict",
+      "seq": 10,
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "epoch": 1,
+      "revision": 3,
+      "expected": "quarantined"
+    },
+    {
+      "name": "quarantine_blocks",
+      "seq": 11,
+      "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "epoch": 1,
+      "revision": 3,
+      "expected": "quarantined"
+    },
+    {
+      "name": "authorized_rebind",
+      "action": "rebind",
+      "revision": 4,
+      "expected": "active"
+    },
+    {
+      "name": "old_revision",
+      "seq": 99,
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "epoch": 1,
+      "revision": 3,
+      "expected": "stale_binding"
+    },
+    {
+      "name": "new_binding_sequence",
+      "seq": 1,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "epoch": 1,
+      "revision": 4,
+      "expected": "current"
+    }
+  ],
+  "counter_cases": [
+    {
+      "name": "late_packet_is_not_counter_rollback",
+      "minimum": 10,
+      "allocated": 11,
+      "latest": 15,
+      "expected": "active"
+    },
+    {
+      "name": "fresh_proof_below_challenge_floor",
+      "minimum": 10,
+      "allocated": 9,
+      "latest": 15,
+      "expected": "quarantined"
+    },
+    {
+      "name": "exact_floor",
+      "minimum": 10,
+      "allocated": 10,
+      "latest": 15,
+      "expected": "active"
+    },
+    {
+      "name": "expired_challenge",
+      "minimum": 10,
+      "allocated": 1,
+      "latest": 10,
+      "challenge_valid": false,
+      "expected": "ignored"
+    },
+    {
+      "name": "wrong_binding_challenge",
+      "minimum": 10,
+      "allocated": 1,
+      "latest": 10,
+      "challenge_valid": false,
+      "expected": "ignored"
+    }
+  ],
+  "schema_cases": [
+    {
+      "name": "observation_full",
+      "definition": "observation",
+      "value": {
+        "schema": "dev.observation.v1",
+        "observation_id": "fixture-observation-7",
+        "binding_id": "fixture-binding",
+        "binding_revision": 3,
+        "capture_seq": 7,
+        "observed_at": 1796895600,
+        "task_id": "fixture-refresh",
+        "facts": {
+          "manifest": {
+            "state": "observed",
+            "kind": "application",
+            "version": "0.1.0",
+            "edition": "multi-tenant",
+            "scaffold_version": "5.1.28",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "module_lock": {
+            "state": "observed",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "entries": [
+              {
+                "key": "peanut.file",
+                "version": "1.0.52",
+                "source_type": "canonical-contents",
+                "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              }
+            ]
+          },
+          "composer": {
+            "state": "observed",
+            "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "core_declared": "5.1.4",
+            "core_locked": "v5.1.4",
+            "core_resolved": "v5.1.4",
+            "origin": "installed_package"
+          },
+          "frontend_locks": {
+            "state": "observed",
+            "entries": [
+              {
+                "client": "web",
+                "state": "observed",
+                "kind": "pnpm",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            ]
+          },
+          "git": {
+            "state": "observed",
+            "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "branch": "dev",
+            "dirty": false,
+            "ahead": 0,
+            "behind": 0,
+            "upstream_checked_at": null,
+            "repository_state": "independent"
+          },
+          "services": {
+            "state": "observed",
+            "entries": [
+              {
+                "endpoint_id": "fixture-web",
+                "role": "admin",
+                "port": 20283,
+                "listener_state": "listening",
+                "identity_state": "matched",
+                "pid": 1234,
+                "container_id": null,
+                "runtime_manifest_sha256": null,
+                "runtime_lock_sha256": null,
+                "runtime_installation_state": "unverified"
+              }
+            ]
+          }
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "partial_facts",
+      "definition": "observation",
+      "value": {
+        "schema": "dev.observation.v1",
+        "observation_id": "fixture-observation-7",
+        "binding_id": "fixture-binding",
+        "binding_revision": 3,
+        "capture_seq": 7,
+        "observed_at": 1796895600,
+        "task_id": "fixture-refresh",
+        "facts": {
+          "git": {
+            "state": "unknown",
+            "reason": "UNREADABLE"
+          }
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "no_comparison",
+      "definition": "observation",
+      "value": {
+        "schema": "dev.observation.v1",
+        "observation_id": "fixture-observation-7",
+        "binding_id": "fixture-binding",
+        "binding_revision": 3,
+        "capture_seq": 7,
+        "observed_at": 1796895600,
+        "task_id": "fixture-refresh",
+        "facts": {
+          "manifest": {
+            "state": "observed",
+            "kind": "application",
+            "version": "0.1.0",
+            "edition": "multi-tenant",
+            "scaffold_version": "5.1.28",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "module_lock": {
+            "state": "observed",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "entries": [
+              {
+                "key": "peanut.file",
+                "version": "1.0.52",
+                "source_type": "canonical-contents",
+                "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              }
+            ]
+          },
+          "composer": {
+            "state": "observed",
+            "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "core_declared": "5.1.4",
+            "core_locked": "v5.1.4",
+            "core_resolved": "v5.1.4",
+            "origin": "installed_package"
+          },
+          "frontend_locks": {
+            "state": "observed",
+            "entries": [
+              {
+                "client": "web",
+                "state": "observed",
+                "kind": "pnpm",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            ]
+          },
+          "git": {
+            "state": "observed",
+            "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "branch": "dev",
+            "dirty": false,
+            "ahead": 0,
+            "behind": 0,
+            "upstream_checked_at": null,
+            "repository_state": "independent"
+          },
+          "services": {
+            "state": "observed",
+            "entries": [
+              {
+                "endpoint_id": "fixture-web",
+                "role": "admin",
+                "port": 20283,
+                "listener_state": "listening",
+                "identity_state": "matched",
+                "pid": 1234,
+                "container_id": null,
+                "runtime_manifest_sha256": null,
+                "runtime_lock_sha256": null,
+                "runtime_installation_state": "unverified"
+              }
+            ]
+          }
+        },
+        "comparison": {}
+      },
+      "expected": false
+    },
+    {
+      "name": "no_hash_chain",
+      "definition": "observation",
+      "value": {
+        "schema": "dev.observation.v1",
+        "observation_id": "fixture-observation-7",
+        "binding_id": "fixture-binding",
+        "binding_revision": 3,
+        "capture_seq": 7,
+        "observed_at": 1796895600,
+        "task_id": "fixture-refresh",
+        "facts": {
+          "manifest": {
+            "state": "observed",
+            "kind": "application",
+            "version": "0.1.0",
+            "edition": "multi-tenant",
+            "scaffold_version": "5.1.28",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "module_lock": {
+            "state": "observed",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "entries": [
+              {
+                "key": "peanut.file",
+                "version": "1.0.52",
+                "source_type": "canonical-contents",
+                "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              }
+            ]
+          },
+          "composer": {
+            "state": "observed",
+            "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "core_declared": "5.1.4",
+            "core_locked": "v5.1.4",
+            "core_resolved": "v5.1.4",
+            "origin": "installed_package"
+          },
+          "frontend_locks": {
+            "state": "observed",
+            "entries": [
+              {
+                "client": "web",
+                "state": "observed",
+                "kind": "pnpm",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            ]
+          },
+          "git": {
+            "state": "observed",
+            "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "branch": "dev",
+            "dirty": false,
+            "ahead": 0,
+            "behind": 0,
+            "upstream_checked_at": null,
+            "repository_state": "independent"
+          },
+          "services": {
+            "state": "observed",
+            "entries": [
+              {
+                "endpoint_id": "fixture-web",
+                "role": "admin",
+                "port": 20283,
+                "listener_state": "listening",
+                "identity_state": "matched",
+                "pid": 1234,
+                "container_id": null,
+                "runtime_manifest_sha256": null,
+                "runtime_lock_sha256": null,
+                "runtime_installation_state": "unverified"
+              }
+            ]
+          }
+        },
+        "previous_event_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": false
+    },
+    {
+      "name": "empty_facts",
+      "definition": "observation",
+      "value": {
+        "schema": "dev.observation.v1",
+        "observation_id": "fixture-observation-7",
+        "binding_id": "fixture-binding",
+        "binding_revision": 3,
+        "capture_seq": 7,
+        "observed_at": 1796895600,
+        "task_id": "fixture-refresh",
+        "facts": {}
+      },
+      "expected": false
+    },
+    {
+      "name": "zero_sequence",
+      "definition": "observation",
+      "value": {
+        "schema": "dev.observation.v1",
+        "observation_id": "fixture-observation-7",
+        "binding_id": "fixture-binding",
+        "binding_revision": 3,
+        "capture_seq": 0,
+        "observed_at": 1796895600,
+        "task_id": "fixture-refresh",
+        "facts": {
+          "manifest": {
+            "state": "observed",
+            "kind": "application",
+            "version": "0.1.0",
+            "edition": "multi-tenant",
+            "scaffold_version": "5.1.28",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "module_lock": {
+            "state": "observed",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "entries": [
+              {
+                "key": "peanut.file",
+                "version": "1.0.52",
+                "source_type": "canonical-contents",
+                "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "payload_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              }
+            ]
+          },
+          "composer": {
+            "state": "observed",
+            "lock_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "core_declared": "5.1.4",
+            "core_locked": "v5.1.4",
+            "core_resolved": "v5.1.4",
+            "origin": "installed_package"
+          },
+          "frontend_locks": {
+            "state": "observed",
+            "entries": [
+              {
+                "client": "web",
+                "state": "observed",
+                "kind": "pnpm",
+                "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+              }
+            ]
+          },
+          "git": {
+            "state": "observed",
+            "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "branch": "dev",
+            "dirty": false,
+            "ahead": 0,
+            "behind": 0,
+            "upstream_checked_at": null,
+            "repository_state": "independent"
+          },
+          "services": {
+            "state": "observed",
+            "entries": [
+              {
+                "endpoint_id": "fixture-web",
+                "role": "admin",
+                "port": 20283,
+                "listener_state": "listening",
+                "identity_state": "matched",
+                "pid": 1234,
+                "container_id": null,
+                "runtime_manifest_sha256": null,
+                "runtime_lock_sha256": null,
+                "runtime_installation_state": "unverified"
+              }
+            ]
+          }
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "invalid_frontend_claim",
+      "definition": "frontend_lock",
+      "value": {
+        "client": "web",
+        "state": "observed",
+        "kind": "pnpm",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locked_version": "5.1.3"
+      },
+      "expected": false
+    },
+    {
+      "name": "runtime_verified_claim",
+      "definition": "service",
+      "value": {
+        "endpoint_id": "fixture-web",
+        "role": "admin",
+        "port": 20283,
+        "listener_state": "listening",
+        "identity_state": "matched",
+        "pid": 1234,
+        "container_id": null,
+        "runtime_manifest_sha256": null,
+        "runtime_lock_sha256": null,
+        "runtime_installation_state": "verified"
+      },
+      "expected": false
+    },
+    {
+      "name": "invalid_write_task",
+      "definition": "task",
+      "value": {
+        "task_id": "test",
+        "kind": "shell",
+        "expires_at": 1796895600
+      },
+      "expected": false
+    },
+    {
+      "name": "refresh_task",
+      "definition": "task",
+      "value": {
+        "task_id": "test",
+        "kind": "refresh",
+        "binding_id": "fixture-binding",
+        "binding_revision": 3,
+        "root_id": "fixture-root",
+        "expires_at": 1796895720
+      },
+      "expected": true
+    },
+    {
+      "name": "binding_admin_payload",
+      "definition": "admin_bind",
+      "value": {
+        "runner_id": "fixture-runner",
+        "candidate_id": "fixture-candidate",
+        "product_kind": "application",
+        "product_id": "fixture-app",
+        "purpose": "primary",
+        "observe_only": false
+      },
+      "expected": true
+    },
+    {
+      "name": "binding_absolute_path_rejected",
+      "definition": "admin_bind",
+      "value": {
+        "runner_id": "fixture-runner",
+        "candidate_id": "fixture-candidate",
+        "product_kind": "application",
+        "product_id": "fixture-app",
+        "purpose": "primary",
+        "observe_only": false,
+        "path": "/private/fixture"
+      },
+      "expected": false
+    },
+    {
+      "name": "local_scope_descriptor",
+      "definition": "local_scope",
+      "value": {
+        "scope_id": "fixture-root-scope",
+        "label": "合成授权目录"
+      },
+      "expected": true
+    },
+    {
+      "name": "local_scope_path_rejected",
+      "definition": "local_scope",
+      "value": {
+        "scope_id": "fixture-root-scope",
+        "label": "合成授权目录",
+        "path": "/fixture"
+      },
+      "expected": false
+    },
+    {
+      "name": "newline_in_identifier",
+      "definition": "local_scope",
+      "value": {
+        "scope_id": "fixture-scope\n",
+        "label": "fixture"
+      },
+      "expected": false
+    }
+  ]
+}

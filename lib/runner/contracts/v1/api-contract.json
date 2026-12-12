@@ -1,0 +1,218 @@
+{
+  "protocol": "peanut-development/runner/v1",
+  "revision": "2.1-r0.1",
+  "schema": "runner.schema.json",
+  "wire": {
+    "request": "#/definitions/request",
+    "response": "#/definitions/response",
+    "max_bytes": 1048576,
+    "clock_window_seconds": 300
+  },
+  "device": [
+    {
+      "method": "POST",
+      "path": "/runner-api/v1/enroll",
+      "request": "enroll",
+      "response": "enroll_result",
+      "auth": "grant_and_pop",
+      "step": 1,
+      "success_status": 201
+    },
+    {
+      "method": "POST",
+      "path": "/runner-api/v1/heartbeat",
+      "request": "heartbeat",
+      "response": "heartbeat_result",
+      "auth": "device_ed25519",
+      "step": 1,
+      "success_status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/runner-api/v1/poll",
+      "request": "poll",
+      "response": "poll_result",
+      "auth": "device_ed25519",
+      "step": 2,
+      "success_status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/runner-api/v1/observations",
+      "request": "observation",
+      "response": "observation_result",
+      "auth": "device_ed25519",
+      "step": 2,
+      "success_status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/runner-api/v1/task-ack",
+      "request": "task_ack",
+      "response": "task_ack_result",
+      "auth": "device_ed25519",
+      "step": 2,
+      "success_status": 200
+    }
+  ],
+  "admin": {
+    "prefix": "/adminapi/delivery/catalog/development",
+    "auth": "native_tenant_member_and_object_scope",
+    "envelope": "existing_data_envelope; schemas describe request body and data only",
+    "pagination": "page and page_size, bounded 100; no per-row runner calls",
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/pairing-grants",
+        "permission": "delivery.catalog.development.pair",
+        "request": "admin_pair",
+        "response": "admin_pair_result",
+        "success_status": 201,
+        "step": 1
+      },
+      {
+        "method": "GET",
+        "path": "/devices",
+        "permission": "delivery.catalog.development.read",
+        "request": null,
+        "response": "admin_devices",
+        "success_status": 200,
+        "step": 1
+      },
+      {
+        "method": "POST",
+        "path": "/devices/{id}/revoke",
+        "permission": "delivery.catalog.development.revoke",
+        "request": "empty",
+        "response": "admin_device",
+        "success_status": 200,
+        "step": 1
+      },
+      {
+        "method": "POST",
+        "path": "/devices/{id}/discover",
+        "permission": "delivery.catalog.development.register",
+        "request": "admin_discover",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
+      },
+      {
+        "method": "GET",
+        "path": "/discoveries/{id}",
+        "permission": "delivery.catalog.development.read",
+        "request": null,
+        "response": "admin_discovery_result",
+        "success_status": 200,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/bindings",
+        "permission": "delivery.catalog.development.register",
+        "request": "admin_bind",
+        "response": "admin_binding",
+        "success_status": 201,
+        "step": 2
+      },
+      {
+        "method": "PATCH",
+        "path": "/bindings/{id}",
+        "permission": "delivery.catalog.development.register",
+        "request": "admin_edit",
+        "response": "admin_binding",
+        "success_status": 200,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/bindings/{id}/rebind",
+        "permission": "delivery.catalog.development.register",
+        "request": "admin_rebind",
+        "response": "admin_binding",
+        "success_status": 200,
+        "step": 2
+      },
+      {
+        "method": "GET",
+        "path": "/workspaces",
+        "permission": "delivery.catalog.development.read",
+        "request": null,
+        "response": "admin_workspaces",
+        "success_status": 200,
+        "step": 3
+      },
+      {
+        "method": "GET",
+        "path": "/workspaces/{id}",
+        "permission": "delivery.catalog.development.read",
+        "request": null,
+        "response": "admin_workspace",
+        "success_status": 200,
+        "step": 3
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/refresh",
+        "permission": "delivery.catalog.development.refresh",
+        "request": "admin_refresh",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
+      },
+      {
+        "method": "GET",
+        "path": "/tasks/{id}",
+        "permission": "delivery.catalog.development.read",
+        "request": null,
+        "response": "admin_task",
+        "success_status": 200,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/baselines",
+        "permission": "delivery.catalog.development.baseline.manage",
+        "request": "admin_baseline",
+        "response": "admin_baseline_result",
+        "success_status": 201,
+        "step": 2
+      },
+      {
+        "method": "GET",
+        "path": "/baselines",
+        "permission": "delivery.catalog.development.read",
+        "request": null,
+        "response": "admin_baselines",
+        "success_status": 200,
+        "step": 2
+      },
+      {
+        "method": "GET",
+        "path": "/overview",
+        "permission": "delivery.catalog.development.read",
+        "request": null,
+        "response": "admin_overview",
+        "success_status": 200,
+        "step": 3
+      }
+    ],
+    "notes": [
+      "GET overview is a summary only; detail is GET workspaces/{id}. All lists paginate (overview paginates products, with device summaries; explicit truncated/has_more flag for a product with more than 128 devices).",
+      "Scope descriptors come from signed heartbeat.scopes, never a server-supplied local path. A discovery candidate and root_id must be previously issued by the same authenticated runner installation.",
+      "Admin baseline import is a separately bounded request: decoded index <= 1 MiB, base64 canonical and SHA-256 verified; maximum body 1.5 MiB. Device wire remains <= 1 MiB.",
+      "latest_observation is an immutable raw signed observation; current_facts is a separately labeled per-group projection with source id/seq/time. No combined snapshot is represented as signed."
+    ]
+  },
+  "errors": {
+    "400": "SCHEMA_INVALID",
+    "401": "AUTH_INVALID/SIGNATURE_INVALID/TIME_INVALID/DEVICE_REVOKED",
+    "403": "TENANT_SCOPE_DENIED/SCOPE_DENIED",
+    "404": "NOT_FOUND",
+    "409": "GRANT_CONFLICT/IDEMPOTENCY_CONFLICT/REPLAY_CONFLICT/BINDING_REVISION_MISMATCH/BINDING_QUARANTINED/CAPTURE_CONFLICT/CAPTURE_ROLLBACK/TASK_MISMATCH",
+    "410": "GRANT_EXPIRED/TASK_EXPIRED",
+    "422": "SCHEMA_INVALID/UNSUPPORTED",
+    "429": "BUSY",
+    "503": "BUSY"
+  }
+}

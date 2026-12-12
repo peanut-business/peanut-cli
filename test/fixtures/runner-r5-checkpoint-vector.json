@@ -1,0 +1,215 @@
+{
+  "intent": {
+    "schema": "dev.scaffold-source-intent.v1",
+    "intent_id": "intent_11111111111111111111111111111111",
+    "identity": {
+      "tenant_id": "1",
+      "runner_id": "runner_11111111111111111111111111111111",
+      "installation_epoch": 1,
+      "binding_id": "binding_22222222222222222222222222222222",
+      "binding_revision": 1,
+      "product_id": "00000000-0000-4000-8000-000000000001",
+      "root_id": "root_333333333333333333333333333333333333333333333333",
+      "scope_id": "scope_444444444444444444444444444444444444444444444444",
+      "application_slug": "r5-synthetic-test-app",
+      "edition": "multi-tenant"
+    },
+    "action": "scaffold_source_apply",
+    "environment": "development",
+    "from_version": "5.1.28",
+    "from_commit": "1111111111111111111111111111111111111111",
+    "from_tree": "2222222222222222222222222222222222222222",
+    "target": {
+      "repository": "peanut-business/peanut-admin-code",
+      "channel": "stable",
+      "version": "5.1.29",
+      "source_commit": "3333333333333333333333333333333333333333",
+      "source_tree": "4444444444444444444444444444444444444444",
+      "archive_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "metadata_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "module_lock_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pre_state_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "plan_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "plan_file_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "engine_binding_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "php_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tooling_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "device_public_key": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+  "permit_sha256": "21776f967a2c9975263d1fdb6fe1a386d106b74d01cfafa3e11452557f4dfab1",
+  "eventReports": [
+    {
+      "message": {
+        "protocol": "peanut-development/runner/r5-checkpoint-v1",
+        "key_id": "b62e867fa2f33afe62d5d6b1642e1621d543307846b2a57b897e710919b76709",
+        "audience": "https://fixture.example.test",
+        "identity": {
+          "tenant_id": "1",
+          "runner_id": "runner_11111111111111111111111111111111",
+          "installation_epoch": 1,
+          "binding_id": "binding_22222222222222222222222222222222",
+          "binding_revision": 1,
+          "product_id": "00000000-0000-4000-8000-000000000001",
+          "root_id": "root_333333333333333333333333333333333333333333333333",
+          "scope_id": "scope_444444444444444444444444444444444444444444444444",
+          "application_slug": "r5-synthetic-test-app",
+          "edition": "multi-tenant"
+        },
+        "issued_at": 1796970000,
+        "permit_sha256": "21776f967a2c9975263d1fdb6fe1a386d106b74d01cfafa3e11452557f4dfab1",
+        "event": {
+          "body": {
+            "schema": "dev.source-write-checkpoint.v1",
+            "seq": 1,
+            "previous_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+            "intent_id": "intent_11111111111111111111111111111111",
+            "intent_sha256": "a74830040d39bf0923c623f32a937cd6406bcc71eafb536af2607e2a25a7aad1",
+            "state": "admitted",
+            "evidence_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "digest": "89f5bcc2023470ac527c62b095e910df04cb9ffe98b0d774eaa841fed7e60ba3"
+        }
+      },
+      "signature": "vP535l0V2RdReS73oFfmmhIrhUYN04lAUTx7I8D2OczdI7bNJ0Nb3Iq0nSn0ThhmZispLYAV9SfPewl24VyaDQ"
+    },
+    {
+      "message": {
+        "protocol": "peanut-development/runner/r5-checkpoint-v1",
+        "key_id": "b62e867fa2f33afe62d5d6b1642e1621d543307846b2a57b897e710919b76709",
+        "audience": "https://fixture.example.test",
+        "identity": {
+          "tenant_id": "1",
+          "runner_id": "runner_11111111111111111111111111111111",
+          "installation_epoch": 1,
+          "binding_id": "binding_22222222222222222222222222222222",
+          "binding_revision": 1,
+          "product_id": "00000000-0000-4000-8000-000000000001",
+          "root_id": "root_333333333333333333333333333333333333333333333333",
+          "scope_id": "scope_444444444444444444444444444444444444444444444444",
+          "application_slug": "r5-synthetic-test-app",
+          "edition": "multi-tenant"
+        },
+        "issued_at": 1796970000,
+        "permit_sha256": "21776f967a2c9975263d1fdb6fe1a386d106b74d01cfafa3e11452557f4dfab1",
+        "event": {
+          "body": {
+            "schema": "dev.source-write-checkpoint.v1",
+            "seq": 2,
+            "previous_digest": "89f5bcc2023470ac527c62b095e910df04cb9ffe98b0d774eaa841fed7e60ba3",
+            "intent_id": "intent_11111111111111111111111111111111",
+            "intent_sha256": "a74830040d39bf0923c623f32a937cd6406bcc71eafb536af2607e2a25a7aad1",
+            "state": "started",
+            "evidence_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "digest": "cdc6d55aa7b04874810e74fadfcfa64cbe731add66a8ff6e156d722fa5428091"
+        }
+      },
+      "signature": "hAIgpc1DHdgNpQkdLDl3_NgGxgvhBUtTfTWrfhy6meLqdnhQ16lZs_ggxCiAahXkt7DrnARGo7hhAVPSzBWrDw"
+    },
+    {
+      "message": {
+        "protocol": "peanut-development/runner/r5-checkpoint-v1",
+        "key_id": "b62e867fa2f33afe62d5d6b1642e1621d543307846b2a57b897e710919b76709",
+        "audience": "https://fixture.example.test",
+        "identity": {
+          "tenant_id": "1",
+          "runner_id": "runner_11111111111111111111111111111111",
+          "installation_epoch": 1,
+          "binding_id": "binding_22222222222222222222222222222222",
+          "binding_revision": 1,
+          "product_id": "00000000-0000-4000-8000-000000000001",
+          "root_id": "root_333333333333333333333333333333333333333333333333",
+          "scope_id": "scope_444444444444444444444444444444444444444444444444",
+          "application_slug": "r5-synthetic-test-app",
+          "edition": "multi-tenant"
+        },
+        "issued_at": 1796970000,
+        "permit_sha256": "21776f967a2c9975263d1fdb6fe1a386d106b74d01cfafa3e11452557f4dfab1",
+        "event": {
+          "body": {
+            "schema": "dev.source-write-checkpoint.v1",
+            "seq": 3,
+            "previous_digest": "cdc6d55aa7b04874810e74fadfcfa64cbe731add66a8ff6e156d722fa5428091",
+            "intent_id": "intent_11111111111111111111111111111111",
+            "intent_sha256": "a74830040d39bf0923c623f32a937cd6406bcc71eafb536af2607e2a25a7aad1",
+            "state": "outcome_unknown",
+            "evidence_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "digest": "095f7b95c6ed281e40d9f76038143309b59b35d3be051f2b2c5c05e65701e102"
+        }
+      },
+      "signature": "GaObZXYuO3VgVy0q0d2VV9FkIBFl60l2YVX3Y7ann7DCWP80qvrrax1-c2wWOOy8cfogdoTLnfBRNI1WGVjsDg"
+    },
+    {
+      "message": {
+        "protocol": "peanut-development/runner/r5-checkpoint-v1",
+        "key_id": "b62e867fa2f33afe62d5d6b1642e1621d543307846b2a57b897e710919b76709",
+        "audience": "https://fixture.example.test",
+        "identity": {
+          "tenant_id": "1",
+          "runner_id": "runner_11111111111111111111111111111111",
+          "installation_epoch": 1,
+          "binding_id": "binding_22222222222222222222222222222222",
+          "binding_revision": 1,
+          "product_id": "00000000-0000-4000-8000-000000000001",
+          "root_id": "root_333333333333333333333333333333333333333333333333",
+          "scope_id": "scope_444444444444444444444444444444444444444444444444",
+          "application_slug": "r5-synthetic-test-app",
+          "edition": "multi-tenant"
+        },
+        "issued_at": 1796970000,
+        "permit_sha256": "21776f967a2c9975263d1fdb6fe1a386d106b74d01cfafa3e11452557f4dfab1",
+        "event": {
+          "body": {
+            "schema": "dev.source-write-checkpoint.v1",
+            "seq": 4,
+            "previous_digest": "095f7b95c6ed281e40d9f76038143309b59b35d3be051f2b2c5c05e65701e102",
+            "intent_id": "intent_11111111111111111111111111111111",
+            "intent_sha256": "a74830040d39bf0923c623f32a937cd6406bcc71eafb536af2607e2a25a7aad1",
+            "state": "recovery_started",
+            "evidence_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "digest": "2eadcda404776bff5e41240a4201f505e974ad6983cf29aefc896ea5b2df19b8"
+        }
+      },
+      "signature": "jPJYzfQJAN2MJ3TjH-1xAKLYaB5tOxXqyRoNCN1CutvKDLrJJGAfX4DMQlkNmOmbHZbM-T5qAlEckRcsjYUZAQ"
+    },
+    {
+      "message": {
+        "protocol": "peanut-development/runner/r5-checkpoint-v1",
+        "key_id": "b62e867fa2f33afe62d5d6b1642e1621d543307846b2a57b897e710919b76709",
+        "audience": "https://fixture.example.test",
+        "identity": {
+          "tenant_id": "1",
+          "runner_id": "runner_11111111111111111111111111111111",
+          "installation_epoch": 1,
+          "binding_id": "binding_22222222222222222222222222222222",
+          "binding_revision": 1,
+          "product_id": "00000000-0000-4000-8000-000000000001",
+          "root_id": "root_333333333333333333333333333333333333333333333333",
+          "scope_id": "scope_444444444444444444444444444444444444444444444444",
+          "application_slug": "r5-synthetic-test-app",
+          "edition": "multi-tenant"
+        },
+        "issued_at": 1796970000,
+        "permit_sha256": "21776f967a2c9975263d1fdb6fe1a386d106b74d01cfafa3e11452557f4dfab1",
+        "event": {
+          "body": {
+            "schema": "dev.source-write-checkpoint.v1",
+            "seq": 5,
+            "previous_digest": "2eadcda404776bff5e41240a4201f505e974ad6983cf29aefc896ea5b2df19b8",
+            "intent_id": "intent_11111111111111111111111111111111",
+            "intent_sha256": "a74830040d39bf0923c623f32a937cd6406bcc71eafb536af2607e2a25a7aad1",
+            "state": "source_recovered",
+            "evidence_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "digest": "9702cc46cd3023eb7a76f297ba95126ca514ef30c5bf2388f04b2998020f2f84"
+        }
+      },
+      "signature": "Ok35QCzdeMA3xLhREH7BBZJ0xtyQfSJT8UtrMbTGf9NCgcA2MnjN2Vxg3L8KUEsG1_MckWekAQOYMa_yHHZQDQ"
+    }
+  ],
+  "now": 1796970000
+}

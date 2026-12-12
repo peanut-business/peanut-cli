@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixture, archive, officialFixture } from './helpers/template-fixture.js';
 import { createProject } from '../lib/create-project.js';
-import { discoverUpgrade, upgradeProject } from '../lib/upgrade-project.js';
+import { cachePublishedTemplateInput, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject } from '../lib/upgrade-project.js';
 import { readTemplateArchive, validateTemplatePackage } from '../lib/template-package.js';
 import { sha256 } from '../lib/protocol.js';
 
@@ -36,6 +36,35 @@ test('official upgrade shares release binding and refuses drift before cache or 
         assert.equal(f.calls.some(url => url.includes('/latest')), false);
     }
 });
+test('fixed published preflight pins release, archive and canonical metadata before cache writes', async (t) => {
+    const f = officialFixture(t);
+    await createProject(f.options, f.fetcher);
+    f.calls.length = 0; // isolate the fixed-ref upgrade calls from ordinary creation
+    const root = f.options.target;
+    const manifestPath = path.join(root, '.peanut/application-manifest.json');
+    const before = fs.readFileSync(manifestPath);
+    const pins = {
+        expectedArchiveSha256: f.metadata.archive.sha256,
+        expectedMetadataSha256: sha256(JSON.stringify(f.metadata, null, 2) + '\n'),
+        expectedCandidateLockSha256: f.manifest.candidate_lock.sha256,
+    };
+    for (const key of Object.keys(pins)) {
+        await assert.rejects(upgradeProject({ path: root, ref: 'v5.0.2', plan: true, ...pins, [key]: '0'.repeat(64) }, f.fetcher), /FIXED_PUBLISHED_INPUT_CHANGED/);
+        assert.equal(fs.existsSync(path.join(root, '.peanut/upgrades')), false);
+    }
+    const cached = await cachePublishedTemplateInput(root, 'v5.0.2', f.fetcher);
+    assert.equal(cached.archive_sha256, pins.expectedArchiveSha256);
+    assert.equal(cached.metadata_sha256, pins.expectedMetadataSha256);
+    assert.equal(cached.candidate_lock_sha256, pins.expectedCandidateLockSha256);
+    assert.equal(cached.channel, 'stable');
+    const sidecar = path.join(root, '.peanut/upgrades/template-packages', cached.archive_sha256, 'template-package.json');
+    assert.equal(sha256(fs.readFileSync(sidecar)), cached.metadata_sha256);
+    const result = await upgradeProject({ path: root, ref: 'v5.0.2', check: true, ...pins }, f.fetcher);
+    assert.equal(result.status, 'up_to_date');
+    assert.deepEqual(fs.readFileSync(manifestPath), before);
+    assert.equal(f.calls.some(url => url.includes('/latest')), false);
+});
+
 async function appFixture(t) {
     const f = fixture(t);
     await createProject(f.options, offline);
@@ -314,6 +343,45 @@ test('native development binding forwards checkout and retains proof through sav
     }
 });
 
+test('verify-only reuses exact saved native plan without another apply or recover', async (t) => {
+    const f = await developmentBindingFixture(t, 'ready');
+    const planned = await upgradeProject({ ...f.upgrade, plan: true }, offline);
+    assert.equal(planned.status, 'ready');
+    const inspected=inspectSavedNativePlan(f.options.target, planned.plan_path);
+    assert.equal(inspected.plan_file_sha256,sha256(fs.readFileSync(planned.plan_path)));
+    assert.equal(inspected.apply_authorized,false);
+    const metadata=JSON.parse(fs.readFileSync(f.options.manifest));
+    const engine=path.join(f.options.target,'.peanut/upgrades/template-packages',metadata.archive.sha256,'files/scripts/scaffold-upgrade');
+    const original=fs.readFileSync(engine);
+    fs.writeFileSync(engine,Buffer.concat([original,Buffer.from('\n// tamper')]));
+    assert.throws(()=>inspectSavedNativePlan(f.options.target,planned.plan_path),/ENGINE_CONTENT_MISMATCH/);
+    fs.writeFileSync(engine,original);
+    const result = await upgradeProject({ path: f.options.target, verifyPlan: planned.plan_path }, offline);
+    assert.equal(result.status, 'verified');
+    const calls = fs.readFileSync(path.join(f.options.target, 'consumer-calls.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+    assert.deepEqual(calls.map(([command]) => command), ['template-plan', 'verify']);
+    const bin = fileURLToPath(new URL('../bin/peanut.js', import.meta.url));
+    const rejected = spawnSync(process.execPath, [bin, 'upgrade', '--verify-plan', planned.plan_path, '--apply-plan', planned.plan_path], { encoding: 'utf8' });
+    assert.equal(rejected.status, 2);
+    assert.match(rejected.stderr, /ARGUMENTS_INVALID/);
+});
+
+test('resolve-only seals the original conflict decisions without apply or recovery',async(t)=>{
+ const f=await developmentBindingFixture(t);
+ const planned=await upgradeProject({...f.upgrade,plan:true},offline);
+ assert.equal(planned.status,'blocked');
+ const manifest=fs.readFileSync(f.manifestPath);
+ const resolved=await upgradeProject({path:f.options.target,resolvePlan:planned.plan_path,confirmPlanSha256:planned.plan.plan_sha256,preservePaths:'README.md',replacePaths:'-'},offline);
+ assert.equal(resolved.status,'ready');
+ const checked=inspectSavedNativePlan(f.options.target,resolved.plan_path);
+ assert.equal(checked.apply_authorized,false);
+ assert.deepEqual(fs.readFileSync(f.manifestPath),manifest);
+ const calls=fs.readFileSync(path.join(f.options.target,'consumer-calls.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+ assert.deepEqual(calls.map(([c])=>c),['template-plan','resolve']);
+ const bin=fileURLToPath(new URL('../bin/peanut.js',import.meta.url));
+ const invalid=spawnSync(process.execPath,[bin,'upgrade','--resolve-plan',planned.plan_path,'--apply-plan',resolved.plan_path],{encoding:'utf8'});
+ assert.equal(invalid.status,2);
+});
 test('native development binding rejects missing or mismatched native proof before saving', async (t) => {
     for (const workflowPresent of [true, false]) {
         for (const variant of ['missing', 'relation', 'checkout', 'profile', 'workflow', 'digest', 'presence', 'presence-type', 'paths', 'old-schema']) {
@@ -479,4 +547,19 @@ test('upgrade --yes runs plan, apply and verify automatically only when ready an
         assert.equal(result.status, 2);
         assert.match(result.stderr, /ARGUMENTS_INVALID/);
     }
+});
+
+
+test('native journal hint never restarts a started plan and never claims live source verified',()=>{
+ const sha='a'.repeat(64),identity='b'.repeat(64),plan={candidate:'scaffold-'+sha.slice(0,24),plan_sha256:'sha256:'+sha};
+ const e=(operation,status)=>({schema_version:2,candidate:plan.candidate,plan_sha256:plan.plan_sha256,identity_sha256:identity,operation,status});
+ const ready=e('preflight','ready'),started=e('apply','started'),applied=e('apply','applied'),verified=e('verify','verified');
+ assert.equal(nativeJournalHint(plan,[]).next,'freeze_and_reconcile');
+ assert.equal(nativeJournalHint(plan,[ready]).next,'recheck_original_admission');
+ assert.equal(nativeJournalHint(plan,[ready,started]).next,'freeze_and_reconcile');
+ const done=nativeJournalHint(plan,[ready,started,applied,verified]);
+ assert.equal(done.next,'verify_original_plan');assert.equal(done.source_verified,false);assert.equal(done.apply_authorized,false);
+ assert.equal(nativeJournalHint(plan,[ready,started,ready]).next,'freeze_and_reconcile');
+ assert.equal(nativeJournalHint(plan,[ready,started,e('recover','recovered')]).next,'verify_recovery_evidence');
+ assert.throws(()=>nativeJournalHint(plan,[ready,{...started,plan_sha256:'sha256:'+'c'.repeat(64)}]),/JOURNAL_IDENTITY_MISMATCH/);
 });

@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import net from 'node:net';
+import {nativeGitFacts} from '../lib/runner/l0-git.js';
+import {localScope,discover,collect} from '../lib/runner/l0.js';
+
+const git='/usr/bin/git';
+function gitRun(root,args){
+ const p=spawnSync(git,args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null',GIT_TERMINAL_PROMPT:'0'},timeout:5000});
+ assert.equal(p.status,0,'synthetic git operation failed');return p.stdout.trim();
+}
+test('native git dirty and cached upstream without mutating the repository; unsafe filter refused',()=>{
+ const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-r2-git-'));
+ try{
+  gitRun(root,['init','-b','dev']);fs.writeFileSync(path.join(root,'public.txt'),'one');
+  gitRun(root,['add','public.txt']);gitRun(root,['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
+  gitRun(root,['config','remote.fixture.url','https://fixture.example.test/no-network']);
+  gitRun(root,['config','remote.fixture.fetch','+refs/heads/*:refs/remotes/fixture/*']);
+  gitRun(root,['update-ref','refs/remotes/fixture/dev','HEAD']);
+  gitRun(root,['config','branch.dev.remote','fixture']);gitRun(root,['config','branch.dev.merge','refs/heads/dev']);
+  const index=fs.readFileSync(path.join(root,'.git/index'));
+  const clean=nativeGitFacts(root,root);assert.equal(clean.dirty,false);assert.equal(clean.ahead,0);assert.equal(clean.behind,0);
+  fs.writeFileSync(path.join(root,'public.txt'),'changed text');assert.equal(nativeGitFacts(root,root).dirty,true);
+  assert.deepEqual(fs.readFileSync(path.join(root,'.git/index')),index);
+  gitRun(root,['config','filter.fixture.clean','touch SHOULD_NOT_RUN']);
+  fs.writeFileSync(path.join(root,'.gitattributes'),'public.txt filter=fixture\n');
+  assert.equal(nativeGitFacts(root,root).dirty,null);
+  assert.equal(fs.existsSync(path.join(root,'SHOULD_NOT_RUN')),false);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+test('real loopback listener probe reports exact pid; runtime installation remains unverified',async()=>{
+ const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-r2-service-'));
+ const server=net.createServer(c=>c.destroy());
+ try{
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  fs.mkdirSync(path.join(root,'.peanut'));fs.mkdirSync(path.join(root,'resources'));
+  fs.writeFileSync(path.join(root,'.peanut/application-manifest.json'),JSON.stringify({application:{slug:'fixture-app',version:'1.0.0'},edition:{name:'multi-tenant'},template:{version:'5.1.28'}}));
+  fs.writeFileSync(path.join(root,'resources/project-resources.json'),JSON.stringify({resources:{local_listeners:[{id:'fixture-listener',role:'backend',port:server.address().port,working_directory:'.'}],containers:[]}}));
+  const scope=localScope(root,'fixture root'),row=discover([scope],[scope.scope_id])[0],groups=collect(row,[scope]),f=groups.services.entries[0];
+  assert.equal(groups.services.state,'observed');assert.equal(f.listener_state,'listening');assert.equal(f.pid,process.pid);
+  assert.equal(f.identity_state,'mismatch');assert.equal(f.runtime_installation_state,'unverified');
+ }finally{await new Promise(resolve=>server.close(resolve));fs.rmSync(root,{recursive:true,force:true});}
+});
