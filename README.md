@@ -265,6 +265,12 @@ peanut upgrade --recover-plan /absolute/plan.json --path /absolute/app
 
 `--apply-plan` 与 `--recover-plan` 是真实命令选项；CLI 没有单独的 `--apply` 开关。`--preserve-paths` 与 `--replace-paths` 使用路径列表，空列表写 `-`。
 
+`peanut upgrade --prune [--keep-backups <正整数>] --path /absolute/app` 是只读历史保留预检。它从现有应用清单、原生升级计划、引擎绑定、journal 与恢复前像列出当前及历史基线、仍依赖原基线的恢复记录、较早的 verified 恢复、未闭合 journal 和可能未引用的模板缓存。`--keep-backups` 仅设置本次建议保留的最近 verified 恢复数量，不会使旧恢复自动失效。此入口不删除文件、不改变备份、不重新运行历史计划，不能与 `--yes` 或升级参数联用；清单覆盖情况不是备份字节或实际恢复资格证明。
+
+缺失的历史基线已有精确保全归档时，使用 `peanut upgrade --restore-baseline <原计划> --baseline-archive <归档文件> --baseline-archive-sha256 <已记录摘要> --check --path <APP>` 先核对。归档须含原应用根、原恢复候选、完整受管文件及 recorded manifest 的清单；工具沿 APP 原生 Python 选择和升级锁验证实际归档、原计划与恢复前像，拒绝链接、内容漂移、当前基线或不完整旧目录。不带 `--check` 只在该历史版本整个目录缺失时恢复完整基线，不改写现有文件，不运行旧引擎、不回滚当前 APP、数据库或业务记录。实际 recover 仍是另一个原生动作，应独立核对其作用范围及批准。此入口目前不删除或自动过期任何历史资料。
+
+`peanut upgrade --retire-baseline <原计划> --baseline-archive <APP 内 .peanut/upgrades/baseline-history/归档> --baseline-archive-sha256 <已记录摘要> --check --path <APP>` 仅检查单个历史版本的可退役条件。删除模式须显式去掉 `--check`，并遵循原清理授权；只允许完整的、已验证且独立保全的非当前版本目录，所有相关计划须已终止，其他恢复引用须由相同归档覆盖，任何未登记文件或字节漂移均拒绝。原计划、journal、引擎绑定、模板缓存、恢复备份和归档全部保留；旧恢复前先用 `--restore-baseline` 原样还原该版本。`--prune` 仍为全局只读保留预检，不根据年龄或数量自动删除恢复记录。
+
 ## 7. 诊断、状态与 Recipe
 
 ```sh
