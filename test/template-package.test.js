@@ -53,14 +53,14 @@ test('workbench demo changes only the app-owned PHP configuration in current and
     const managedPath = 'server/config/peanut.php';
     const localPath = 'server/config/local/peanut.php';
     const defaultConfig = Buffer.from("<?php return ['demo' => ['preset' => 'none']];\n");
-    for (const overridePath of [localPath, managedPath]) {
+    for (const overridePath of ['server/config/peanut.local.php', localPath, managedPath]) {
         const { options } = fixture(t, ({ create, release, app, files, payload }) => {
             const override = files.find((file) => file.path === managedPath);
             const recorded = app.files.find((file) => file.path === managedPath);
             Object.assign(override, { path: overridePath, source: 'defaults/' + overridePath, sha256: sha256(defaultConfig) });
             Object.assign(recorded, { path: overridePath, sha256: override.sha256 });
             payload.set(overridePath, defaultConfig);
-            if (overridePath === localPath) {
+            if (overridePath !== managedPath) {
                 payload.set(managedPath, defaultConfig);
                 const entry = { path: managedPath, mode: 0o644, classification: 'managed', sha256: sha256(defaultConfig) };
                 const source = { ...entry, source: 'files/' + managedPath, render: false };
@@ -72,7 +72,7 @@ test('workbench demo changes only the app-owned PHP configuration in current and
         });
         await createProject({ ...options, demo: 'workbench' });
         assert.match(fs.readFileSync(path.join(options.target, overridePath), 'utf8'), /'preset' => 'workbench'/);
-        if (overridePath === localPath) {
+        if (overridePath !== managedPath) {
             assert.deepEqual(fs.readFileSync(path.join(options.target, managedPath)), defaultConfig);
         }
     }

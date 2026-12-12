@@ -231,6 +231,10 @@ $variant = ${JSON.stringify(variant)};
 $options = [];
 foreach (array_slice($argv, 2) as $arg) { [$key, $value] = explode('=', substr($arg, 2), 2); $options[$key] = $value; }
 $root = $options['project-root']; $command = $argv[1];
+if ($variant === 'module-error') {
+    fwrite(STDERR, json_encode(['status' => 'error', 'error' => 'PLUGIN_ARTIFACT_MISMATCH: custom.newsroom']));
+    exit(1);
+}
 if ($variant === 'tamper-after-' . $command) file_put_contents(dirname(__DIR__) . '/README.md', 'changed by native command');
 file_put_contents($root . '/consumer-calls.jsonl', json_encode([$command, $options]) . "\\n", FILE_APPEND);
 if ($command === 'template-plan') {
@@ -301,6 +305,12 @@ exit($plan['status'] === 'blocked' ? 2 : 0);
     fs.writeFileSync(f.options.archive, packed); fs.writeFileSync(f.options.manifest, encode(metadata));
     return f;
 }
+
+test('native module failures retain the command and offending module', async (t) => {
+    const f = await developmentBindingFixture(t, 'module-error');
+    await assert.rejects(upgradeProject({ ...f.upgrade, plan: true, sourceCheckout: f.checkout }, offline),
+        /PEANUT_UPGRADE_NATIVE_FAILED: template-plan: PLUGIN_ARTIFACT_MISMATCH: custom.newsroom/);
+});
 
 test('native development binding forwards checkout and retains proof through saved consumers', async (t) => {
     for (const workflowPresent of [true, false]) {
