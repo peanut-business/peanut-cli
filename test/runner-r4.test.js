@@ -80,3 +80,17 @@ test('Core package metadata stays within admitted paths, does not expose local p
  assert.equal(rows[2].origin,'unknown');assert.equal(rows[2].observed_version,null);
  assert.ok(!JSON.stringify(rows).includes(root));assert.ok(!JSON.stringify(rows).includes('99.0.0'));
 }));
+
+test('instance summaries are limited to current binding, revision bytes and safe counters',async()=>{
+ const {readInstanceEvidence}=await import('../lib/runner/r4.js');
+ const {Readable}=await import('node:stream');
+ const delta={matched:1,override:0,modified:0,missing:0,obsolete:0,unknown:0};
+ const item={instance_id:'inst_'+'1'.repeat(32),edition:'multi-tenant',observed_at:99,components:[],files:delta,tables:delta,seeds:delta,preflight:'not_run',plan_sha256:null,receipt:null};
+ const header={binding_id:'binding',manifest_sha256:sha('template'),module_lock_sha256:sha('lock')};
+ const read=(data)=>readInstanceEvidence(Readable.from([Buffer.from(JSON.stringify(data))]),{...header,observed_at:100});
+ const input={...header,instances:[item]};
+ assert.deepEqual(await read(input),[item]);
+ for(const patch of [{binding_id:'other'},{manifest_sha256:sha('old')},{module_lock_sha256:null},{instances:[]},{instances:[item,item]},{instances:[{...item,observed_at:101}]},{instances:[{...item,secret:'forbidden'}]},{instances:[{...item,tables:{...delta,matched:-1}}]}])
+  await assert.rejects(read({...input,...patch}),/R4_INSTANCE_INPUT_INVALID/);
+ await assert.rejects(read('x'.repeat(524289)),/R4_INSTANCE_INPUT_TOO_LARGE/);
+});

@@ -461,6 +461,13 @@ peanut-runner preflight-check --binding BINDING_ID --profile PROFILE
 peanut-runner untrust-preflight --binding BINDING_ID --profile PROFILE
 ```
 
+- With a center supporting instance evidence, pipe one local JSON object to
+  `analyze --instances-stdin` with `binding_id`, `manifest_sha256`,
+  `module_lock_sha256` and `instances` (see `lib/runner/contracts/r4/instances.json`).
+  Use the current binding and its actual manifest and lock digests. Send counts
+  and opaque identifiers only. Never include credentials, paths or raw records.
+  Reports record local observations only and grant no write access. Analysis
+  keeps its own receipt so the previous native plan remains available for checking.
 - Analyze hashes only safe managed inventory paths against recorded baseline
   bytes and projects module dependency declarations and fixed Core metadata.
   Duplicate ownership records are blocked evidence, not permission to pick a
