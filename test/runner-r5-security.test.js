@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import {spawnSync} from 'node:child_process';
-import {X509Certificate} from 'node:crypto';
-import {canonical,verifySignature} from '../lib/runner/wire.js';
-import {authorizeR5,mtlsEvidence,r5Digest,validR5} from '../lib/runner/r5-gate.js';
+import {X509Certificate,sign} from 'node:crypto';
+import {canonical,verifySignature,identity} from '../lib/runner/wire.js';
+import {authorizeR5,mtlsEvidence,r5Digest,validR5,acceptCheckpointAck,signCheckpoint} from '../lib/runner/r5-gate.js';
 import {R5Ledger,genesis,replayR5} from '../lib/runner/r5-ledger.js';
 
 import {trustFixture,publicVector,checkpointVector} from './helpers/runner-r5-fixture.js';
@@ -48,6 +48,22 @@ test('real mTLS peer evidence, separate offline root/online key and current appr
   await assert.rejects(request({}));assert.equal(seen,0);
   const wrong=await request(pki.other);assert.equal(wrong.status,403);assert.equal(wrong.body,'R5_CERTIFICATE_MISMATCH');
   const actual=await request(pki.client);assert.equal(actual.status,200);
+  // Signature verification is not a durable, one-time execution admission.
+  const intent=fixture.expected.intent,device=identity();
+  const body={schema:'dev.source-write-checkpoint.v1',seq:2,previous_digest:sha,intent_id:intent.intent_id,intent_sha256:r5Digest(intent),state:'started',evidence_sha256:sha};
+  const event={body,digest:r5Digest(body)};
+  const report=signCheckpoint({state:'active',tenant_id:intent.identity.tenant_id,runner_id:intent.identity.runner_id,installation_epoch:intent.identity.installation_epoch,...device},intent,r5Digest(fixture.permit),event,audience,fixture.now);
+  const message={protocol:'peanut-development/runner/r5-checkpoint-ack-v1',key_id:fixture.bundle.message.delegated_key_id,audience,identity:intent.identity,issued_at:fixture.now,expires_at:fixture.now+10,permit_sha256:r5Digest(fixture.permit),event_digest:event.digest,event_seq:body.seq,checkpoint:{seq:body.seq,digest:event.digest},state:'started',duplicate:false,start_allowed:true};
+  const signedAck=m=>({message:m,signature:sign(null,Buffer.from(canonical(m)),fixture.delegated.private_key).toString('base64url')});
+  const ack=signedAck(message);
+  for(let i=0;i<2;i++){
+   const evidence=acceptCheckpointAck(fixture.bundle,fixture.permit,report,ack,actual.transport,fixture.now);
+   assert.equal(evidence.start_allowed,false,'an unconsumed signed receipt must never authorize execution');
+   assert.equal(evidence.start_acknowledged,true);
+  }
+  assert.throws(()=>acceptCheckpointAck(fixture.bundle,fixture.permit,report,signedAck({...message,duplicate:true}),actual.transport,fixture.now),/R5_START_ACK_DENIED/);
+  const duplicate=acceptCheckpointAck(fixture.bundle,fixture.permit,report,signedAck({...message,duplicate:true,start_allowed:false}),actual.transport,fixture.now);
+  assert.equal(duplicate.start_allowed,false);assert.equal(duplicate.start_acknowledged,false);
   const valid={...fixture,transport:actual.transport};
   const result=authorizeR5(valid);assert.deepEqual(JSON.parse(actual.body),result);
   assert.throws(()=>authorizeR5({...valid,transport:{...actual.transport}}),/R5_MTLS_REQUIRED/);
