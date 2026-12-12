@@ -1,19 +1,24 @@
 {
   "name": "@peanut-admin/cli",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "description": "Independent developer CLI and tooling for Peanut products.",
+  "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "peanut": "bin/peanut.js"
+    "peanut": "bin/peanut.js",
+    "peanut-runner": "bin/peanut-runner.js"
   },
   "files": [
     "bin",
     "lib",
     "recipes",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
-    "check": "node --check bin/peanut.js && node --check lib/protocol.js && node --check lib/recipe-manager.js && node --check lib/create-project.js && node --check lib/module-selection.js && node --check lib/module-composition.js && node --check lib/template-package.js && node --check lib/build-project.js && node --check lib/release-source.js && node --check lib/upgrade-project.js && node --check lib/service-collaboration.js && node --check lib/module.js && node --check lib/module-release.js && node --check lib/project-environment.js && node --check lib/configure.js && node --check lib/core-dev.js",
+    "check": "node --check bin/peanut.js && node --check lib/protocol.js && node --check lib/recipe-manager.js && node --check lib/create-project.js && node --check lib/module-selection.js && node --check lib/module-composition.js && node --check lib/template-package.js && node --check lib/build-project.js && node --check lib/release-source.js && node --check lib/upgrade-project.js && node --check lib/service-collaboration.js && node --check lib/module.js && node --check lib/module-release.js && node --check lib/project-environment.js && node --check lib/configure.js && node --check lib/core-dev.js && node --check bin/peanut-runner.js && node --check lib/runner/wire.js && node --check lib/runner/state.js && node --check lib/runner/l0.js && node --check lib/runner/l0-state.js && node --check lib/runner/l0-loop.js && node --check lib/runner/l0-git.js && node --check lib/runner/pairing-input.js && node --check lib/runner/r4.js && node --check lib/runner/r4-wire.js && node --check lib/runner/r5-gate.js && node --check lib/runner/r5-ledger.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {

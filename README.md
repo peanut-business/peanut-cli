@@ -2,6 +2,42 @@
 
 Peanut CLI 是独立版本的 `peanut` 命令行工具，负责 Peanut 应用模板、环境配置、诊断、升级、模块工程和 Recipe 管理。
 
+## Peanut Runner（R2 开发入口）
+
+同一 CLI 包提供独立 `peanut-runner`，不依赖 PSM、WebCodex、AI 或中心源码。
+当前设备、发现与刷新均为 L0；中心 API 由真实租户授权，设备独立 HTTPS/Ed25519。
+本地状态存用户专用目录 `~/.peanut/runner/<profile>/`，不落被管项目。源码 dev
+尚未公开发行；完整 R2 正向 HTTPS 发现/绑定/刷新验收以交付中心回执为准。
+
+由真实租户授权用户在中心正常签发一次性配对授权，本机在隐藏输入中输入配对码：
+
+```sh
+peanut-runner login --origin https://CENTER --tenant TENANT_ID --name DEVICE_NAME --profile dev
+peanut-runner scope-add --root /absolute/approved/workspace --label WORKSPACE --profile dev
+peanut-runner scope-list --profile dev
+peanut-runner doctor --profile dev
+peanut-runner start --profile dev
+peanut-runner status --profile dev
+peanut-runner stop --profile dev
+peanut-runner scope-remove --scope-id SCOPE_ID --profile dev
+peanut-runner revoke --profile dev
+```
+
+开发期可直接运行 `node bin/peanut-runner.js`；私有 CA 使用已信任系统 CA
+（支持时 `node --use-system-ca bin/peanut-runner.js ...`）或已批准公开 CA 文件；
+不得关闭 TLS。默认一次隐藏输入粘贴完整配对信息 GRANT_ID:PAIRING_CODE（英文冒号连接）；保留 --grant GRANT_ID 模式以兼容单独输入配对码。配对信息只通过隐藏输入或受控 stdin，不放 argv、日志或 Git。
+scope-add 是明确本机授权；中心只能下发 opaque scope_id/root_id，不得下发文件路径。
+修改本机授权前停止 Runner；根路径及目录身份变化要求重新发现、明确绑定。
+Runner 仅处理固定 discover/refresh 任务，读取受限 manifest、模块锁、Composer、
+前端锁摘要、Git 元数据及明确登记的端口/进程/本地 Docker 状态；不解析 pnpm
+内部树，不执行项目脚本或读取私密配置。Git 采用受限原生只读 status 和本地已缓存上游 ref 对照，不 fetch；危险/未知配置、父仓越界或敏感路径证据不足时 dirty/ahead/behind 为 null。未登记服务及未验证安装态均如实未知。P0 无目标写操作、任意 Shell、SQL 或下载。
+持久 capture_seq 在采集开始递增；重复任务使用本地持久结果，不复用序号；
+中心挑战的高水位证明来自本地实际计数。隔离恢复通过中心授权重绑提升 revision。
+中心在设备已认证 poll 时为已确认绑定自动调度五分钟周期刷新，与手工刷新共用任务合并及隔离边界；30 秒心跳、约 10 秒短轮询。不依赖外部调度器或 PSM。断网不新增任务，重连后重新核实。
+目前后台进程为 Unix socket；超 103 字节路径拒绝，异常遗留 socket 需核实后处理。
+stop 仅停止 Runner，等待控制 socket 关闭；不停止 APP。revoke 本地删除有效私钥，
+中心仍须正常管理员撤销；重新配对使用独立 profile 或明确迁移旧本机状态。
+
 ## 发布自动化与脚手架能力协商
 
 当前实现扩展既有入口，不另建发布服务。以下功能要求 CLI 与目标脚手架分别包含相应实现；源码 `dev` 已支持不等于 npm/GitHub 已发行或目标 APP 已升级，使用前读取 `peanut --version`、`peanut help release` 和应用的工具协议声明。
@@ -265,6 +301,12 @@ peanut upgrade --recover-plan /absolute/plan.json --path /absolute/app
 
 `--apply-plan` 与 `--recover-plan` 是真实命令选项；CLI 没有单独的 `--apply` 开关。`--preserve-paths` 与 `--replace-paths` 使用路径列表，空列表写 `-`。
 
+`peanut upgrade --prune [--keep-backups <正整数>] --path /absolute/app` 是只读历史保留预检。它从现有应用清单、原生升级计划、引擎绑定、journal 与恢复前像列出当前及历史基线、仍依赖原基线的恢复记录、较早的 verified 恢复、未闭合 journal 和可能未引用的模板缓存。`--keep-backups` 仅设置本次建议保留的最近 verified 恢复数量，不会使旧恢复自动失效。此入口不删除文件、不改变备份、不重新运行历史计划，不能与 `--yes` 或升级参数联用；清单覆盖情况不是备份字节或实际恢复资格证明。
+
+缺失的历史基线已有精确保全归档时，使用 `peanut upgrade --restore-baseline <原计划> --baseline-archive <归档文件> --baseline-archive-sha256 <已记录摘要> --check --path <APP>` 先核对。归档须含原应用根、原恢复候选、完整受管文件及 recorded manifest 的清单；工具沿 APP 原生 Python 选择和升级锁验证实际归档、原计划与恢复前像，拒绝链接、内容漂移、当前基线或不完整旧目录。不带 `--check` 只在该历史版本整个目录缺失时恢复完整基线，不改写现有文件，不运行旧引擎、不回滚当前 APP、数据库或业务记录。实际 recover 仍是另一个原生动作，应独立核对其作用范围及批准。此入口目前不删除或自动过期任何历史资料。
+
+`peanut upgrade --retire-baseline <原计划> --baseline-archive <APP 内 .peanut/upgrades/baseline-history/归档> --baseline-archive-sha256 <已记录摘要> --check --path <APP>` 仅检查单个历史版本的可退役条件。删除模式须显式去掉 `--check`，并遵循原清理授权；只允许完整的、已验证且独立保全的非当前版本目录，所有相关计划须已终止，其他恢复引用须由相同归档覆盖，任何未登记文件或字节漂移均拒绝。原计划、journal、引擎绑定、模板缓存、恢复备份和归档全部保留；旧恢复前先用 `--restore-baseline` 原样还原该版本。`--prune` 仍为全局只读保留预检，不根据年龄或数量自动删除恢复记录。
+
 ## 7. 诊断、状态与 Recipe
 
 ```sh
@@ -362,11 +404,18 @@ A checkout can be installed locally for CLI testing with `npm install -g .`. The
 
 ## Public release contract
 
+Peanut CLI is licensed under Apache-2.0 from the source commit introducing
+the license declaration. New releases include the complete LICENSE, NOTICE
+and THIRD_PARTY_NOTICES.md. The fixed release archive is accompanied by
+`cli-release-sbom.spdx.json` (SPDX 2.3) and the existing per-file source receipt;
+separately installed tools and downloaded artifacts retain their own licenses.
+Previously published archives are not repacked or relicensed by this change.
+
 `.github/workflows/release.yml` publishes only an annotated `vX.Y.Z` or `vX.Y.Z-rc.N` tag at the current `origin/main` commit in `peanut-business/peanut-cli`. The tag version must equal `@peanut-admin/cli`'s package version and its repository/public package identity. The GitHub-hosted job uses Node `22.23.2`, npm `11.15.0` and `npm run check`.
 
-The job packs a temporary archive of that fixed source, adding only the actual source commit as `package.json.gitHead`. It verifies every declared package file against the source bytes and modes, including `bin/peanut.js` mode `0755`, and records the archive SHA-256, SHA-512 SRI and per-file SHA-256 in `cli-release-source.json`. `gitHead` records source identity; content digests prove the selected bytes, not publisher authentication.
+The job packs a temporary archive of that fixed source, adding only the actual source commit as `package.json.gitHead`. It verifies every declared package file against the source bytes and modes, including both `bin/peanut.js` and `bin/peanut-runner.js` mode `0755`, and records the archive SHA-256, SHA-512 SRI and per-file SHA-256 in `cli-release-source.json`. `gitHead` records source identity; content digests prove the selected bytes, not publisher authentication.
 
-The workflow creates a GitHub Release carrying that exact tarball and source receipt, then downloads both assets and compares their bytes. An existing release must have the same tag, published/prerelease state and exactly matching assets; it is never overwritten. Stable tags create formal releases and `-rc.N` tags create prereleases. The next step publishes **that identical tarball** to npm Registry using GitHub Actions OIDC (`id-token: write`), without a long-lived npm publish token. Existing registry versions are accepted only when the package name, exact version and SHA-512 integrity match the GitHub archive; a differing immutable version fails instead of being overwritten. Stable versions use npm dist-tag `latest`, prereleases use `rc`. The GitHub Release may exist when the npm step fails; do not mark the entire release successful in this case. Inspect registry and the original workflow run before rerunning the same tag.
+The workflow creates a GitHub Release carrying that exact tarball, source receipt and SPDX package inventory, then downloads all three assets and compares their bytes. An existing release must have the same tag, published/prerelease state and exactly matching assets; it is never overwritten. Stable tags create formal releases and `-rc.N` tags create prereleases. The next step publishes **that identical tarball** to npm Registry using GitHub Actions OIDC (`id-token: write`), without a long-lived npm publish token. Existing registry versions are accepted only when the package name, exact version and SHA-512 integrity match the GitHub archive; a differing immutable version fails instead of being overwritten. Stable versions use npm dist-tag `latest`, prereleases use `rc`. The GitHub Release may exist when the npm step fails; do not mark the entire release successful in this case. Inspect registry and the original workflow run before rerunning the same tag.
 
 ### 当前 npm 与 GitHub 发行合同
 
@@ -395,3 +444,71 @@ For an existing old APP that actually implements lifecycle.v1, the retained wrap
 Strict keys/types/action/exit consistency, signed and paired readiness, holder binding, failure and unknown behavior remain enforced by the existing validator. A malformed response fails closed. Updating this adapter to the new native contract is a separate implementation task; no new service capability or runtime qualification is claimed here.
 
 </details>
+
+## Runner R4: local-only deep evidence and native preflight
+
+R4 is an extension alongside the frozen R0 L0 protocol. Existing paired runners
+continue heartbeat/discovery/refresh without re-pairing or an agent update.
+R4 commands run on the device that owns an admitted application binding.
+They do not accept a remote shell, arbitrary download, SQL or apply task.
+
+```sh
+peanut-runner analyze --binding BINDING_ID --profile PROFILE
+peanut-runner trust-preflight --binding BINDING_ID --ref vVERSION --php /absolute/path/to/php --profile PROFILE
+peanut-runner trust-preflight --binding BINDING_ID --archive-sha256 ARCHIVE_SHA256 --metadata-sha256 METADATA_SHA256 --php /absolute/path/to/php --profile PROFILE
+peanut-runner preflight --binding BINDING_ID --profile PROFILE
+peanut-runner preflight-check --binding BINDING_ID --profile PROFILE
+peanut-runner untrust-preflight --binding BINDING_ID --profile PROFILE
+```
+
+- Analyze hashes only safe managed inventory paths against recorded baseline
+  bytes and projects module dependency declarations and fixed Core metadata.
+  Duplicate ownership records are blocked evidence, not permission to pick a
+  winner. App-owned files are not overwritten. Source/installed-package metadata
+  does not establish live process loading. Frontend lock versions are not
+  inferred from their digest. Links outside admitted Core roots remain unknown;
+  no raw path specifications or package metadata contents are uploaded.
+- Local trust is per binding/revision, root/scope, installation epoch, fixed
+  archive and metadata bytes, and PHP binary hash. Prefer an exact official
+  `--ref vVERSION`: the native published-release verifier resolves and checks
+  the original release lock, Edition archive and metadata, then records fixed
+  archive, canonical cache metadata and candidate-lock SHA-256 values. The plan
+  invocation independently revalidates that same release and all three pins;
+  it never converts an official release into a local development selection.
+  For an explicitly local input the archive and metadata must already exist
+  under the native `.peanut/upgrades/template-packages/<archive-sha256>/`
+  cache. The directory
+  `.peanut/upgrades/` must be Git-ignored and contain no tracked paths.
+  Only native `peanut upgrade --plan` is invoked. No apply, install, migrate,
+  build, reset, or arbitrary script invocation is exposed. The center's own
+  application and ambiguous inventory are denied.
+- A same-version, equivalent fixed input may return `up_to_date` without a plan.
+  Do not manufacture a downgrade to force a plan. Native plans and engine
+  bindings stay local; only bounded actions, status, hashes and counts are
+  reported. `preflight-check` rechecks local inputs and the saved plan when
+  present, including the saved engine binding and sealed cached engine files.
+  Protected native-only paths are counted, not read by the observation probe;
+  they still require the native full pre-state check under its own lock before
+  any actual write. A partial observation is not full native qualification.
+  The ordinary native CLI `peanut upgrade --verify-plan <original-plan>`
+  reuses the saved verified engine and invokes only native verify, not apply
+  or recover. None of these checks grants Runner apply permission.
+- R4 sends a separate canonical signed report to the existing pinned HTTPS
+  center. The server validates the active binding, revision, tenant, device,
+  L0 manifest/lock evidence and report idempotence. A report is not an approval,
+  runtime health check, or release qualification. Report freshness is independent
+  of ordinary heartbeat. R5 requires separate authorization and write-security
+  qualification; module writes remain prohibited.
+
+## Runner R5: write-security qualification (not enabled)
+
+\`peanut-runner write-readiness --binding BINDING_ID --profile PROFILE\` is a
+local read-only check of the current admitted application and R4 receipt. It
+does not generate a native plan, contact the center for write authority or run
+apply/recover. R5 security/approval gates remain closed and
+\`apply_authorized\` is always false. Existing L0 runners continue unchanged.
+
+The independent R5 schema, root/delegated-key and actual TLS evidence
+validators, and checkpoint ledger are source-level qualification primitives.
+The live mTLS/key-custody, atomic approval/challenge/anchor and native
+execution adapter must qualify separately before any write entry is enabled.

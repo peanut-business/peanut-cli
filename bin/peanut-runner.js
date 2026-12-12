@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import net from 'node:net';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {createInterface} from 'node:readline';
+import {Writable} from 'node:stream';
+import {send,fail} from '../lib/runner/wire.js';
+import {pairingInput} from '../lib/runner/pairing-input.js';
+import {profileDir,ensureDir,load,save,pending,publicState} from '../lib/runner/state.js';
+import {localScope} from '../lib/runner/l0.js';
+import {readL0,writeL0} from '../lib/runner/l0-state.js';
+import {cycle,heartbeatPayload} from '../lib/runner/l0-loop.js';
+import {r4Command,r5LocalReadiness} from '../lib/runner/r4.js';
+
+const args=process.argv.slice(2),command=args.shift()??'help',opts={};
+for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=flag==='--foreground'?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
+const profile=opts['--profile']??'default',dir=profileDir(profile),socket=path.join(dir,'runner.sock');
+const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+const version=pkg.version;
+const out=v=>process.stdout.write(JSON.stringify(v)+'\n');
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function control(action){
+  return new Promise(resolve=>{
+    const c=net.createConnection(socket);let buffer='',done=false;
+    const end=v=>{if(done)return;done=true;c.destroy();resolve(v);};
+    c.setTimeout(1200);c.on('connect',()=>c.end(action+'\n'));c.on('data',b=>{buffer+=b;if(buffer.length>4096)end(null);});
+    c.on('end',()=>{try{end(JSON.parse(buffer));}catch{end(null);}});c.on('timeout',()=>end(null));c.on('error',()=>end(null));
+  });
+}
+async function stopRunner(){
+  const result=await control('stop');
+  if(!result){
+    if(fs.existsSync(socket))fail('RUNNER_STOP_UNVERIFIED');
+    return {stopped:true,already_stopped:true};
+  }
+  // An acknowledgement is not an exited process: wait for its owned socket
+  // to close, including any heartbeat already in progress.
+  for(let i=0;i<76;i++){
+    if(!fs.existsSync(socket))return {stopped:true,already_stopped:false};
+    await sleep(250);
+  }
+  fail('RUNNER_STOP_UNVERIFIED');
+}
+async function hiddenCode(prompt){
+  if(!process.stdin.isTTY){
+    // Bounded stdin supports locally orchestrated enrollment without argv or logs.
+    let b='';for await(const chunk of process.stdin){b+=chunk;if(b.length>256)fail('PAIRING_INPUT_INVALID');}return b.trim();
+  }
+  process.stderr.write(prompt);
+  const silent=new Writable({write(_c,_e,cb){cb();}});
+  const rl=createInterface({input:process.stdin,output:silent,terminal:true});
+  try{return await new Promise((resolve,reject)=>{rl.once('SIGINT',()=>reject(new Error('CANCELLED')));rl.question('',resolve);});}
+  finally{rl.close();process.stderr.write('\n');}
+}
+async function heartbeat(v){
+  return send(v,'heartbeat',heartbeatPayload(readL0(dir,v),version));
+}
+async function main(){
+  if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. R5: write-readiness --binding ID. No apply command.');return;}
+  if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness'].includes(command))fail('COMMAND_UNSUPPORTED');
+  if(process.platform!=='win32'&&Buffer.byteLength(socket)>103)fail('RUNNER_SOCKET_PATH_TOO_LONG');
+  const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground'],'scope-add':['--profile','--root','--label'],'scope-remove':['--profile','--scope-id']};
+  if(Object.keys(opts).some(k=>!(accepted[command]??['--profile']).includes(k)))fail('ARGUMENT_INVALID');
+  if(['analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight'].includes(command)){const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');out(await r4Command(command,opts,dir,v));return;}
+  if(command==='write-readiness'){const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');out(await r5LocalReadiness(opts,dir,v));return;}
+  if(command.startsWith('scope-')){
+    const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
+    if(command!=='scope-list'&&fs.existsSync(socket))fail('RUNNER_ALREADY_RUNNING');
+    const l0=readL0(dir,v);
+    if(command==='scope-add'){
+      if(!opts['--root']||!opts['--label'])fail('ARGUMENT_INVALID');
+      const scope=localScope(opts['--root'],opts['--label']);
+      const existing=l0.scopes.findIndex(x=>x.scope_id===scope.scope_id);
+      if(existing<0){if(l0.scopes.length>=32)fail('SCOPE_LIMIT');l0.scopes.push(scope);}else l0.scopes[existing]=scope;
+      writeL0(dir,l0);
+    }else if(command==='scope-remove'){
+      if(!opts['--scope-id'])fail('ARGUMENT_INVALID');
+      l0.scopes=l0.scopes.filter(x=>x.scope_id!==opts['--scope-id']);writeL0(dir,l0);
+    }
+    out({scopes:l0.scopes.map(({scope_id,label})=>({scope_id,label}))});return;
+  }
+  if(command==='login'){
+    if(opts['--foreground'])fail('ARGUMENT_INVALID');
+    if(await control('status'))fail('RUNNER_ALREADY_RUNNING');
+    const old=load(dir);
+    if(old?.state==='active')fail('ALREADY_PAIRED');
+    let input=await hiddenCode(opts['--grant']===undefined?'Paste complete pairing ticket (Grant ID:Pairing code, input hidden): ':'Pairing code (input hidden): ');
+    const ticket=pairingInput(input,opts['--grant']);input='';
+    const v=pending(old,opts['--origin'],opts['--tenant'],ticket.grant_id,opts['--name']);
+    save(dir,v);let result;
+    try{result=await send(v,'enroll',{grant_id:v.grant_id,pairing_code:ticket.pairing_code,public_key:v.public_key,device_name:v.device_name},v.request_id);}
+    finally{ticket.pairing_code='';}
+    const {grant_id,request_id,...rest}=v;
+    const active={...rest,state:'active',runner_id:result.runner_id,installation_epoch:result.installation_epoch,center_public_key:result.center_public_key};
+    save(dir,active);out(publicState(active));return;
+  }
+  if(command==='status'){out({...publicState(load(dir)),running:!!await control('status')});return;}
+  if(command==='stop'){out(await stopRunner());return;}
+  if(command==='revoke'){
+    await stopRunner();const v=load(dir);
+    if(v){const {private_key,grant_id,request_id,...publicOnly}=v;save(dir,{...publicOnly,state:'revoked'});}
+    out({local_revoked:true,center_revocation_required:!!v?.runner_id});return;
+  }
+  const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
+  if(command==='doctor'){const result=await heartbeat(v);out({state:result.state,server_time:result.server_time,protocol:'peanut-development/runner/v1',node:process.version});return;}
+  if(process.platform==='win32')fail('R1_OS_UNSUPPORTED');
+  if(!opts['--foreground']){
+    if(await control('status')){out({running:true,already_running:true});return;}
+    const child=spawn(process.execPath,[...process.execArgv.filter(flag=>flag==='--use-system-ca'),fileURLToPath(import.meta.url),'start','--profile',profile,'--foreground'],{detached:true,stdio:'ignore'});child.unref();
+    for(let i=0;i<20;i++){await sleep(150);if(await control('status')){out({running:true});return;}}
+    fail('RUNNER_START_UNVERIFIED');
+  }
+  ensureDir(dir);
+  // Refuse stale endpoints: do not unlink arbitrary socket paths or kill a PID.
+  // A clean shutdown unlinks its own Unix socket. A crash requires explicit local cleanup.
+  if(fs.existsSync(socket))fail('RUNNER_SOCKET_EXISTS');
+  let stopping=false, last='connecting';
+  const server=net.createServer({allowHalfOpen:true},c=>{
+    let input='';c.setTimeout(1500);
+    c.on('data',b=>{input+=b;if(input.length>32)c.destroy();});
+    c.on('end',()=>{if(input==='status\n'||input==='stop\n'){if(input==='stop\n')stopping=true;c.end(JSON.stringify({running:!stopping,heartbeat:last}));}else c.destroy();});
+    c.on('timeout',()=>c.destroy());c.on('error',()=>{});
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(socket,resolve);});
+  fs.chmodSync(socket,0o600);
+  const stop=()=>{stopping=true;};process.once('SIGTERM',stop);process.once('SIGINT',stop);
+  let delay=1000,lastHeartbeat=0;
+  try{
+    while(!stopping){
+      try{const current=load(dir);if(current?.state!=='active'||current.runner_id!==v.runner_id)break;
+        const heartbeatDue=Date.now()-lastHeartbeat>=30000;
+        await cycle(current,dir,version,{heartbeatDue});if(heartbeatDue)lastHeartbeat=Date.now();last='active';delay=9000+Math.floor(Math.random()*2001);
+      }catch(e){if(e.message==='DEVICE_AUTH_DENIED'||e.message==='DEVICE_REVOKED'){last='denied';break;}lastHeartbeat=0;last='offline';delay=Math.min(300000,Math.max(1000,delay*2));}
+      for(let i=0;i<delay&&!stopping;i+=250)await sleep(Math.min(250,delay-i));
+    }
+  }finally{await new Promise(resolve=>server.close(resolve));}
+}
+try{await main();}catch(e){const code=/^[A-Z][A-Z0-9_]{2,80}$/.test(e.message)?e.message:'RUNNER_OPERATION_FAILED';process.stderr.write(code+'\n');process.exitCode=1;}

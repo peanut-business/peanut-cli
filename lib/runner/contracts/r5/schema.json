@@ -1,0 +1,703 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "identity": {
+      "type": "object",
+      "properties": {
+        "tenant_id": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 19
+        },
+        "runner_id": {
+          "type": "string",
+          "pattern": "^runner_[a-f0-9]{32}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 39
+        },
+        "installation_epoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "binding_id": {
+          "type": "string",
+          "pattern": "^binding_[a-f0-9]{32}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "binding_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "product_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "root_id": {
+          "type": "string",
+          "pattern": "^root_[a-f0-9]{48}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 53
+        },
+        "scope_id": {
+          "type": "string",
+          "pattern": "^scope_[a-f0-9]{48}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 54
+        },
+        "application_slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,95}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "edition": {
+          "enum": [
+            "standalone",
+            "multi-tenant"
+          ]
+        }
+      },
+      "required": [
+        "tenant_id",
+        "runner_id",
+        "installation_epoch",
+        "binding_id",
+        "binding_revision",
+        "product_id",
+        "root_id",
+        "scope_id",
+        "application_slug",
+        "edition"
+      ],
+      "additionalProperties": false
+    },
+    "bundle_message": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "peanut-development/runner/r5-trust-v1"
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "audience": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+(?::[0-9]{1,5})?$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "identity": {
+          "$ref": "#/definitions/identity"
+        },
+        "policy_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "issued_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expires_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "server_cert_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "client_cert_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "delegated_public_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 43
+        },
+        "delegated_key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "allowed_action": {
+          "const": "scaffold_source_apply"
+        }
+      },
+      "required": [
+        "protocol",
+        "key_id",
+        "audience",
+        "identity",
+        "policy_revision",
+        "issued_at",
+        "expires_at",
+        "server_cert_sha256",
+        "client_cert_sha256",
+        "delegated_public_key",
+        "delegated_key_id",
+        "allowed_action"
+      ],
+      "additionalProperties": false
+    },
+    "bundle": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/bundle_message"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 86
+        }
+      },
+      "required": [
+        "message",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "intent": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "dev.scaffold-source-intent.v1"
+        },
+        "intent_id": {
+          "type": "string",
+          "pattern": "^intent_[a-f0-9]{32}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 39
+        },
+        "identity": {
+          "$ref": "#/definitions/identity"
+        },
+        "action": {
+          "const": "scaffold_source_apply"
+        },
+        "environment": {
+          "const": "development"
+        },
+        "from_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "from_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "from_tree": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "target": {
+          "type": "object",
+          "properties": {
+            "repository": {
+              "const": "peanut-business/peanut-admin-code"
+            },
+            "channel": {
+              "enum": [
+                "development",
+                "stable",
+                "prerelease"
+              ]
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$(?![\\s\\S])",
+              "minLength": 1,
+              "maxLength": 96
+            },
+            "source_commit": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$(?![\\s\\S])",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "source_tree": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$(?![\\s\\S])",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "archive_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "metadata_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "required": [
+            "repository",
+            "channel",
+            "version",
+            "source_commit",
+            "source_tree",
+            "archive_sha256",
+            "metadata_sha256"
+          ],
+          "additionalProperties": false
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "module_lock_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "pre_state_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "plan_file_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "engine_binding_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "php_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "tooling_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "schema",
+        "intent_id",
+        "identity",
+        "action",
+        "environment",
+        "from_version",
+        "from_commit",
+        "from_tree",
+        "target",
+        "manifest_sha256",
+        "module_lock_sha256",
+        "pre_state_sha256",
+        "plan_sha256",
+        "plan_file_sha256",
+        "engine_binding_sha256",
+        "php_sha256",
+        "tooling_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "permit_message": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "peanut-development/runner/r5-permit-v1"
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "audience": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+(?::[0-9]{1,5})?$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "bundle_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "policy_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "intent": {
+          "$ref": "#/definitions/intent"
+        },
+        "approval_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "challenge": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "issued_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expires_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "protocol",
+        "key_id",
+        "audience",
+        "bundle_sha256",
+        "policy_revision",
+        "intent",
+        "approval_sha256",
+        "challenge",
+        "issued_at",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "permit": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/permit_message"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 86
+        }
+      },
+      "required": [
+        "message",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "checkpoint": {
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "seq",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "event_body": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "dev.source-write-checkpoint.v1"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "previous_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "intent_id": {
+          "type": "string",
+          "pattern": "^intent_[a-f0-9]{32}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 39
+        },
+        "intent_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "state": {
+          "enum": [
+            "admitted",
+            "started",
+            "source_verified",
+            "outcome_unknown",
+            "recovery_started",
+            "source_recovered",
+            "blocked_no_change",
+            "cancelled"
+          ]
+        },
+        "evidence_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "schema",
+        "seq",
+        "previous_digest",
+        "intent_id",
+        "intent_sha256",
+        "state",
+        "evidence_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/definitions/event_body"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "body",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "checkpoint_message": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "peanut-development/runner/r5-checkpoint-v1"
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "audience": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+(?::[0-9]{1,5})?$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "identity": {
+          "$ref": "#/definitions/identity"
+        },
+        "issued_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "permit_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "event": {
+          "$ref": "#/definitions/event"
+        }
+      },
+      "required": [
+        "protocol",
+        "key_id",
+        "audience",
+        "identity",
+        "issued_at",
+        "permit_sha256",
+        "event"
+      ],
+      "additionalProperties": false
+    },
+    "checkpoint_report": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/checkpoint_message"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 86
+        }
+      },
+      "required": [
+        "message",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "checkpoint_ack_message": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "peanut-development/runner/r5-checkpoint-ack-v1"
+        },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "audience": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+(?::[0-9]{1,5})?$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "identity": {
+          "$ref": "#/definitions/identity"
+        },
+        "issued_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "expires_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "permit_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "event_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "event_seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "checkpoint": {
+          "$ref": "#/definitions/checkpoint"
+        },
+        "state": {
+          "enum": [
+            "admitted",
+            "started",
+            "source_verified",
+            "outcome_unknown",
+            "recovery_started",
+            "source_recovered",
+            "blocked_no_change",
+            "cancelled"
+          ]
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "start_allowed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "protocol",
+        "key_id",
+        "audience",
+        "identity",
+        "issued_at",
+        "expires_at",
+        "permit_sha256",
+        "event_digest",
+        "event_seq",
+        "checkpoint",
+        "state",
+        "duplicate",
+        "start_allowed"
+      ],
+      "additionalProperties": false
+    },
+    "checkpoint_ack": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/checkpoint_ack_message"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$(?![\\s\\S])",
+          "minLength": 1,
+          "maxLength": 86
+        }
+      },
+      "required": [
+        "message",
+        "signature"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
