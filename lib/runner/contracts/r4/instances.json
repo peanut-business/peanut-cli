@@ -1,0 +1,270 @@
+{
+  "r4_delta": {
+    "type": "object",
+    "properties": {
+      "matched": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000
+      },
+      "override": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000
+      },
+      "modified": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000
+      },
+      "missing": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000
+      },
+      "obsolete": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000
+      },
+      "unknown": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000
+      }
+    },
+    "required": [
+      "matched",
+      "override",
+      "modified",
+      "missing",
+      "obsolete",
+      "unknown"
+    ],
+    "additionalProperties": false
+  },
+  "r4_component": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "pattern": "^(?:core_php|core_web|scaffold|cli|[a-z][a-z0-9_-]*\\.[a-z0-9_.-]+)$(?![\\s\\S])",
+        "maxLength": 96
+      },
+      "actual": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.+-]+)?$(?![\\s\\S])",
+            "maxLength": 96
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "target": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.+-]+)?$(?![\\s\\S])",
+            "maxLength": 96
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "state": {
+        "enum": [
+          "active",
+          "disabled",
+          "missing",
+          "unknown"
+        ]
+      },
+      "constraint": {
+        "enum": [
+          "satisfied",
+          "blocked",
+          "unknown"
+        ]
+      },
+      "source": {
+        "enum": [
+          "stable",
+          "private",
+          "unknown"
+        ]
+      },
+      "artifact_sha256": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+            "maxLength": 64
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "actual",
+      "target",
+      "state",
+      "constraint",
+      "source",
+      "artifact_sha256"
+    ],
+    "additionalProperties": false
+  },
+  "r4_instance": {
+    "type": "object",
+    "properties": {
+      "instance_id": {
+        "type": "string",
+        "pattern": "^inst_[a-f0-9]{32}$(?![\\s\\S])",
+        "maxLength": 96
+      },
+      "edition": {
+        "enum": [
+          "multi-tenant",
+          "standalone"
+        ]
+      },
+      "observed_at": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "components": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/r4_component"
+        },
+        "maxItems": 256
+      },
+      "files": {
+        "$ref": "#/definitions/r4_delta"
+      },
+      "tables": {
+        "$ref": "#/definitions/r4_delta"
+      },
+      "seeds": {
+        "$ref": "#/definitions/r4_delta"
+      },
+      "preflight": {
+        "enum": [
+          "ready",
+          "blocked",
+          "not_run",
+          "unknown"
+        ]
+      },
+      "plan_sha256": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+            "maxLength": 64
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "receipt": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "enum": [
+                  "succeeded",
+                  "failed",
+                  "partial",
+                  "restored",
+                  "unknown"
+                ]
+              },
+              "plan_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+                "maxLength": 64
+              },
+              "receipt_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+                "maxLength": 64
+              },
+              "backup_sha256": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+                    "maxLength": 64
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "recovery_sha256": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$(?![\\s\\S])",
+                    "maxLength": 64
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "finished_at": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "result",
+              "plan_sha256",
+              "receipt_sha256",
+              "backup_sha256",
+              "recovery_sha256",
+              "finished_at"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "instance_id",
+      "edition",
+      "observed_at",
+      "components",
+      "files",
+      "tables",
+      "seeds",
+      "preflight",
+      "plan_sha256",
+      "receipt"
+    ],
+    "additionalProperties": false
+  },
+  "r4_instances": {
+    "type": "array",
+    "items": {
+      "$ref": "#/definitions/r4_instance"
+    },
+    "maxItems": 32
+  }
+}
