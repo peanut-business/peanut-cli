@@ -10,7 +10,7 @@ import {send,fail} from '../lib/runner/wire.js';
 import {pairingInput} from '../lib/runner/pairing-input.js';
 import {profileDir,ensureDir,load,save,pending,publicState} from '../lib/runner/state.js';
 import {localScope} from '../lib/runner/l0.js';
-import {readL0,writeL0} from '../lib/runner/l0-state.js';
+import {pruneDetachedCandidates,readL0,writeL0} from '../lib/runner/l0-state.js';
 import {cycle,heartbeatPayload} from '../lib/runner/l0-loop.js';
 import {r4Command,r5LocalReadiness} from '../lib/runner/r4.js';
 
@@ -77,7 +77,9 @@ async function main(){
       writeL0(dir,l0);
     }else if(command==='scope-remove'){
       if(!opts['--scope-id'])fail('ARGUMENT_INVALID');
-      l0.scopes=l0.scopes.filter(x=>x.scope_id!==opts['--scope-id']);writeL0(dir,l0);
+      l0.scopes=l0.scopes.filter(x=>x.scope_id!==opts['--scope-id']);
+      pruneDetachedCandidates(l0);
+      writeL0(dir,l0);
     }
     out({scopes:l0.scopes.map(({scope_id,label})=>({scope_id,label}))});return;
   }

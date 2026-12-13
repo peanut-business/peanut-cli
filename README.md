@@ -28,6 +28,7 @@ peanut-runner revoke --profile dev
 不得关闭 TLS。默认一次隐藏输入粘贴完整配对信息 GRANT_ID:PAIRING_CODE（英文冒号连接）；保留 --grant GRANT_ID 模式以兼容单独输入配对码。配对信息只通过隐藏输入或受控 stdin，不放 argv、日志或 Git。
 scope-add 是明确本机授权；中心只能下发 opaque scope_id/root_id，不得下发文件路径。
 修改本机授权前停止 Runner；根路径及目录身份变化要求重新发现、明确绑定。
+移除范围或刷新到新绑定时，清理已无本机范围且无绑定引用的旧候选。保留绑定、计数器和任务回执。
 Runner 仅处理固定 discover/refresh 任务，读取受限 manifest、模块锁、Composer、
 前端锁摘要、Git 元数据及明确登记的端口/进程/本地 Docker 状态；不解析 pnpm
 内部树，不执行项目脚本或读取私密配置。Git 采用受限原生只读 status 和本地已缓存上游 ref 对照，不 fetch；危险/未知配置、父仓越界或敏感路径证据不足时 dirty/ahead/behind 为 null。未登记服务及未验证安装态均如实未知。P0 无目标写操作、任意 Shell、SQL 或下载。
