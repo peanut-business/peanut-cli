@@ -70,7 +70,7 @@ export function fixture(t, mutate = () => {}, extraMembers = []) {
 }
 
 /** Current publisher's public manifest/lock shape, backed by a real synthetic package. */
-export function officialFixture(t, { edition = 'standalone', version = '5.0.2', sourceCommit = 'a'.repeat(40) } = {}) {
+export function officialFixture(t, { edition = 'standalone', version = '5.0.2', sourceCommit = 'a'.repeat(40), engine } = {}) {
     const toolingFiles = [
         ['tooling/composer.json', Buffer.from('{}')],
         ['tooling/composer.lock', Buffer.from('{"packages":[]}')],
@@ -80,7 +80,7 @@ export function officialFixture(t, { edition = 'standalone', version = '5.0.2', 
     const tooling = { protocol: 'peanut.scaffold-upgrade-tooling.v1', autoload: 'tooling/vendor/autoload.php',
         composer_lock_sha256: sha256(toolingFiles[1][1]), packages: [],
         files: toolingFiles.map(([name, bytes]) => ({ path: name, sha256: sha256(bytes), mode: 0o644 })) };
-    const build = (selectedEdition) => fixture(t, ({ app, release, create }) => {
+    const build = (selectedEdition) => fixture(t, ({ app, release, create, files, payload }) => {
         app.application.edition = selectedEdition;
         app.edition.name = selectedEdition;
         app.template.version = version;
@@ -90,6 +90,12 @@ export function officialFixture(t, { edition = 'standalone', version = '5.0.2', 
         release.release.version = version;
         release.release.source_commit = sourceCommit;
         release.release.workflow = app.application.workflow;
+        if (engine) {
+            const row={path:'scripts/scaffold-upgrade',source:'files/scripts/scaffold-upgrade',mode:0o644,classification:'managed',sha256:sha256(engine),render:false};
+            files.push(row);payload.set(row.path,engine);
+            const {source,render,...recorded}=row;app.files.push(recorded);
+            release.files.push({...row,template_sha256:row.sha256});
+        }
         create.scaffold_manifest_sha256 = sha256(encode(release));
     }, [...toolingFiles, ['upgrade-tooling.json', encode(tooling)]]);
     const f = build(edition);

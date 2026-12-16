@@ -44,6 +44,16 @@ test('native partial recovery proves exact planned file and baseline bytes',()=>
   x.put(oldManifest,'unexpected manifest');
   assert.throws(()=>x.seal({partial:true}),/DEV_LOCAL_RECOVERY_UNATTRIBUTED/);
 }));
+test('execution recovery reads only its own nested backup and rejects mismatched identity',()=>fixture(x=>{
+  const id='exec_'+'b'.repeat(32),head=x.git('rev-parse','HEAD'),next={...plan,execution_id:id};
+  const rel='.peanut/upgrades/backups/'+candidate+'/'+id+'/recovery.json';
+  const record={schema_version:2,protocol:'peanut.scaffold-recovery.v2',candidate,execution_id:id,files:x.files,pre_tree_sha256:'sha256:'+sha(sorted(x.files))};
+  assert.throws(()=>sealDevRecovery(x.root,next,head));
+  x.put(rel,JSON.stringify(record));assert.equal(sealDevRecovery(x.root,next,head,{restored:true}).file_count,3);
+  x.put(rel,JSON.stringify({...record,execution_id:'exec_'+'c'.repeat(32)}));
+  assert.throws(()=>sealDevRecovery(x.root,next,head),/DEV_LOCAL_RECOVERY_INVALID/);
+  assert.throws(()=>sealDevRecovery(x.root,{...next,execution_id:'../invalid'},head),/DEV_LOCAL_PLAN_MISMATCH/);
+}));
 test('sealed outcome changes on new edits; unknown, staged and protected paths are refused',()=>fixture(x=>{
   x.put(live,'target');x.put(baseline,'target');x.put(oldManifest,'target manifest');
   const before=x.seal();

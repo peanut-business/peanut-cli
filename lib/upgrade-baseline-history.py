@@ -58,6 +58,9 @@ def read(path):
 
 
 def selection(root, plan_input):
+    ledger_path = safe_path(root, UPGRADES + '/ledger.ndjson')
+    if ledger_path.exists():
+        require(all('execution_id' not in json.loads(line) for line in read(ledger_path).splitlines() if line.strip()), 'EXECUTION_HISTORY_REQUIRES_REVIEW')
     plan_path = Path(plan_input)
     if not plan_path.is_absolute():
         plan_path = root / plan_path
