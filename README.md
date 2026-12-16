@@ -462,6 +462,21 @@ peanut-runner preflight-check --binding BINDING_ID --profile PROFILE
 peanut-runner untrust-preflight --binding BINDING_ID --profile PROFILE
 ```
 
+For an original development apply task whose native authorization never
+started, stop the paired Runner and use the narrow local settlement command:
+
+```sh
+peanut-runner reconcile-unstarted --profile PROFILE --binding BINDING_ID --task TASK_ID --execution-id EXECUTION_ID --confirm-plan-sha256 PLAN_SHA256 --check
+```
+
+After the read-only proof succeeds, omit `--check` to send the signed
+correction to a compatible center. This is not apply or recovery. The exact
+original receipt, trust, clean source HEAD, root guard and native journal must
+match; an execution plan, execution backup, journal authorization or partial
+write prevents settlement. Keep the original task and its evidence. Only a
+successful center acknowledgment permits the Runner to release the local
+guard. A failed or unavailable acknowledgment leaves the operation frozen.
+
 - With a center supporting instance evidence, pipe one local JSON object to
   `analyze --instances-stdin` with `binding_id`, `manifest_sha256`,
   `module_lock_sha256` and `instances` (see `lib/runner/contracts/r4/instances.json`).

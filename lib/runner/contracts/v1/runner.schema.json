@@ -1503,6 +1503,17 @@
     "dev_source_ack": {
       "type": "object",
       "properties": {
+        "reconciliation": {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "native_authorization_not_started"},
+            "source_head": {"type": "string", "pattern": "^[a-f0-9]{40}$(?![\\s\\S])"},
+            "report_id": {"type": "string", "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])"},
+            "proof_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"}
+          },
+          "required": ["kind", "source_head", "report_id", "proof_sha256"],
+          "additionalProperties": false
+        },
         "execution_id": {"type": "string", "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"},
         "task_id": {
           "type": "string",

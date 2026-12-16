@@ -12,10 +12,10 @@ import {profileDir,ensureDir,load,save,pending,publicState} from '../lib/runner/
 import {localScope} from '../lib/runner/l0.js';
 import {pruneDetachedCandidates,readL0,writeL0} from '../lib/runner/l0-state.js';
 import {cycle,heartbeatPayload} from '../lib/runner/l0-loop.js';
-import {r4Command,r5LocalReadiness} from '../lib/runner/r4.js';
+import {r4Command,r5LocalReadiness,reconcileUnstarted} from '../lib/runner/r4.js';
 
 const args=process.argv.slice(2),command=args.shift()??'help',opts={};
-for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--instances-stdin','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--instances-stdin'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
+for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--instances-stdin','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths','--task','--execution-id','--check'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--instances-stdin','--check'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
 const profile=opts['--profile']??'default',dir=profileDir(profile),socket=path.join(dir,'runner.sock');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const version=pkg.version;
@@ -60,10 +60,16 @@ async function heartbeat(v){
 }
 async function main(){
   if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. R5: write-readiness --binding ID. No apply command.');return;}
-  if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness'].includes(command))fail('COMMAND_UNSUPPORTED');
+  if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness','reconcile-unstarted'].includes(command))fail('COMMAND_UNSUPPORTED');
   if(process.platform!=='win32'&&Buffer.byteLength(socket)>103)fail('RUNNER_SOCKET_PATH_TOO_LONG');
   const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground','--dev-local','--dev-local-write'],'scope-add':['--profile','--root','--label','--dev-local'],'scope-remove':['--profile','--scope-id']};
+  accepted['reconcile-unstarted']=['--profile','--binding','--task','--execution-id','--confirm-plan-sha256','--check'];
   if(Object.keys(opts).some(k=>!(accepted[command]??['--profile']).includes(k)))fail('ARGUMENT_INVALID');
+  if(command==='reconcile-unstarted'){
+    if(fs.existsSync(socket))fail('RUNNER_ALREADY_RUNNING');
+    const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
+    out(await reconcileUnstarted(opts,dir,v));return;
+  }
   if(opts['--dev-local-write']===true&&opts['--dev-local']!==true)fail('ARGUMENT_INVALID');
   if(['analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight'].includes(command)){
     const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
