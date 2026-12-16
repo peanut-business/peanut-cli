@@ -73,3 +73,20 @@ test('strict Git maintenance qualification refuses hidden and interrupted state'
   assert.equal(inspect().dirty,null);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+test('strict Git qualifies a large clean managed index without weakening hidden-state checks',()=>{
+ const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-large-git-'));
+ try{
+  gitRun(root,['init','-b','dev']);
+  const dir=Array.from({length:4},(_,i)=>'baseline-'+i+'x'.repeat(130)).join('/');
+  fs.mkdirSync(path.join(root,dir),{recursive:true});
+  for(let i=0;i<4000;i++)fs.writeFileSync(path.join(root,dir,`file-${i}.txt`),'fixture');
+  gitRun(root,['add','.']);gitRun(root,['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-q','-m','fixture']);
+  const stage=spawnSync(git,['ls-files','--stage','-z'],{cwd:root,maxBuffer:8*1024*1024,timeout:5000});
+  assert.equal(stage.status,0);assert.ok(stage.stdout.length>2*1024*1024,'fixture exceeds the previous probe bound');
+  const inspect=()=>nativeGitFacts(root,root,{strict:true});
+  const file=dir+'/file-0.txt';const index=fs.readFileSync(path.join(root,'.git/index'));
+  assert.equal(inspect().dirty,false);assert.deepEqual(fs.readFileSync(path.join(root,'.git/index')),index);
+  fs.writeFileSync(path.join(root,file),'changed');assert.equal(inspect().dirty,true);
+  gitRun(root,['update-index','--assume-unchanged',file]);assert.equal(inspect().dirty,null);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
