@@ -1,4 +1,11 @@
-# Peanut development Runner R0 contract · 2.1-r0.2
+# Peanut development Runner R0 contract · 2.1-r0.3
+
+Revision r0.3 adds the opt-in development preflight task. It uses the existing
+signed poll and acknowledgement protocol, and records the existing R4 report
+ID. Admission requires a fresh clean dev worktree, exact approved stable
+version, pinned source HEAD, an explicit local scope and runtime opt-in,
+and matching local R4 trust. This is preflight only; R5 is unchanged.
+Deploy the accepting center before adopting the new CLI.
 
 Revision r0.2 adds optional `git.dirty_file_count`: the number of changed
 paths reported by the admitted native Git probe, including individual
@@ -137,8 +144,9 @@ observe_only. Device capabilities are not permission grants.
 
 POST refresh uses expected_revision and request_id, 202 with original task_id.
 Merge duplicate pending refreshes of same binding/revision; keep tenant object
-authorization and origin audit. Device poll returns only discover/refresh tasks
-with expiration and root/scope references; no program text or parameter strings.
+authorization and origin audit. Device poll returns discover/refresh tasks
+and the explicitly opted-in r0.3 preflight task with a fixed stable ref and
+source HEAD. All tasks have bounded expiration and scope references.
 Claim/ack accepted is not success. Discovery success is discovery_complete ack
 with scoped candidates; refresh success only by authenticated observation tied
 to same task/binding/revision/epoch and nonexpired accepted task; partial coverage

@@ -5,10 +5,12 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {localScope,discover} from '../lib/runner/l0.js';
 import {qualifyDevLocal} from '../lib/runner/dev-local-policy.js';
+import {heartbeatPayload} from '../lib/runner/l0-loop.js';
+import {valid} from '../lib/runner/wire.js';
 
 function fixture(fn,{slug='fixture-app',environment='local-development'}={}){
   const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-dev-policy-'));
-  const git=args=>{const r=spawnSync('/usr/bin/git',args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null'}});assert.equal(r.status,0,'fixture git');};
+  const git=args=>{const r=spawnSync('/usr/bin/git',args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null'}});assert.equal(r.status,0,'fixture git');return r.stdout.trim();};
   try{
     fs.mkdirSync(path.join(root,'.peanut'));fs.mkdirSync(path.join(root,'resources'));
     fs.writeFileSync(path.join(root,'.peanut/application-manifest.json'),JSON.stringify({application:{slug,version:'1.0.0'},edition:{name:'multi-tenant'},template:{version:'5.1.41'}}));
@@ -16,7 +18,7 @@ function fixture(fn,{slug='fixture-app',environment='local-development'}={}){
     git(['init','-b','dev']);git(['add','.peanut/application-manifest.json','resources/project-resources.json']);git(['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
     const scope={...localScope(root,'fixture'),dev_local:true};
     const record=discover([scope],[scope.scope_id])[0],binding={revision:1,root_id:record.candidate.root_id};
-    const task={kind:'dev_preflight',binding_id:'binding_'+'a'.repeat(32),binding_revision:1,root_id:binding.root_id,observe_only:false,environment:'development',channel:'stable',ref:'v5.1.43'};
+    const task={task_id:'task_fixture',kind:'dev_preflight',binding_id:'binding_'+'a'.repeat(32),binding_revision:1,root_id:binding.root_id,observe_only:false,environment:'development',channel:'stable',ref:'v5.1.43',source_head:git(['rev-parse','HEAD']),expires_at:Math.floor(Date.now()/1000)+420};
     fn({root,enabled:true,task,binding,record,scopes:[scope]});
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 }
@@ -28,6 +30,7 @@ test('dev-local preflight qualifies only explicitly admitted clean development r
   assert.throws(()=>qualifyDevLocal({...x,task:{...x.task,environment:'production'}}),/DEV_LOCAL_ENVIRONMENT_DENIED/);
   assert.throws(()=>qualifyDevLocal({...x,task:{...x.task,ref:'v5.1.43-rc.1'}}),/DEV_LOCAL_STABLE_REQUIRED/);
   assert.throws(()=>qualifyDevLocal({...x,task:{...x.task,binding_revision:2}}),/DEV_LOCAL_BINDING_MISMATCH/);
+  assert.throws(()=>qualifyDevLocal({...x,task:{...x.task,source_head:'b'.repeat(40)}}),/DEV_LOCAL_SOURCE_CHANGED/);
   assert.throws(()=>qualifyDevLocal({...x,task:{...x.task,kind:'dev_apply_upgrade',plan_sha256:'a'.repeat(64)},receipt:{report:{native:{plan_sha256:'b'.repeat(64)}}}}),/DEV_LOCAL_PLAN_MISMATCH/);
   fs.writeFileSync(path.join(x.root,'uncommitted.txt'),'fixture');
   assert.throws(()=>qualifyDevLocal(x),/DEV_LOCAL_DIRTY/);
@@ -36,3 +39,12 @@ test('dev-local denies delivery center and production-marked resource',()=>{
   fixture(x=>assert.throws(()=>qualifyDevLocal(x),/DEV_LOCAL_TARGET_DENIED/),{slug:'peanut-application-delivery-center'});
   fixture(x=>assert.throws(()=>qualifyDevLocal(x),/DEV_LOCAL_ENVIRONMENT_DENIED/),{environment:'production'});
 });
+test('signed preflight protocol exposes only fixed intent and explicit local consent',()=>fixture(x=>{
+  const off=heartbeatPayload({scopes:x.scopes},'0.3.13');
+  assert.deepEqual(off.capabilities,['discover','collect']);assert.equal(off.scopes[0].dev_local,undefined);
+  const on=heartbeatPayload({scopes:x.scopes},'0.3.13',[],true);
+  assert.ok(valid('heartbeat',on));assert.ok(on.capabilities.includes('dev_preflight'));assert.equal(on.scopes[0].dev_local,true);
+  assert.ok(valid('task',x.task));
+  for(const changes of [{observe_only:true},{environment:'production'},{ref:'v5.1.43-rc.1'},{kind:'dev_apply_upgrade'},{command:'arbitrary'},{root:'/not/a/remote/parameter'},{source_head:'bad'}])assert.equal(valid('task',{...x.task,...changes}),false);
+  assert.ok(valid('task_ack',{task_id:x.task.task_id,outcome:'preflight_complete',report_id:'r4_fixture'}));
+}));
