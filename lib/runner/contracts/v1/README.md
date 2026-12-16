@@ -1,4 +1,12 @@
-# Peanut development Runner R0 contract · 2.1-r0.4
+# Peanut development Runner R0 contract · 2.1-r0.5
+
+Revision r0.5 adds optional resolution choices to the existing development
+preflight task. The device must advertise dev_preflight_resolve in addition
+to dev_preflight. The center binds the exact original completed task, signed
+blocked report, plan digest and the complete conflict set; the local Runner
+rechecks its saved report and invokes the existing native resolver. A new
+conflict-free signed report is required before any source apply. This creates
+no additional source write permission or runtime adoption authority.
 
 Revision r0.4 adds development source apply/recovery tasks. A separate local
 `--dev-local-write` opt-in (in addition to `--dev-local`) is required. Apply

@@ -972,11 +972,12 @@
               "discover",
               "collect",
               "dev_preflight",
+              "dev_preflight_resolve",
               "dev_apply_upgrade",
               "dev_recover_upgrade"
             ]
           },
-          "maxItems": 5,
+          "maxItems": 6,
           "minItems": 0
         },
         "counter_proofs": {
@@ -1275,6 +1276,7 @@
     "dev_preflight_task": {
       "type": "object",
       "properties": {
+        "resolution": {"$ref": "#/definitions/dev_preflight_resolution"},
         "task_id": {
           "type": "string",
           "minLength": 1,
@@ -1369,6 +1371,7 @@
     "admin_dev_preflight": {
       "type": "object",
       "properties": {
+        "resolution": {"$ref": "#/definitions/dev_preflight_resolution"},
         "request_id": {
           "type": "string",
           "minLength": 1,
@@ -1391,6 +1394,18 @@
         "expected_revision",
         "ref"
       ],
+      "additionalProperties": false
+    },
+    "dev_preflight_resolution": {
+      "type": "object",
+      "properties": {
+        "original_task_id": {"type": "string", "pattern": "^task_[a-f0-9]{32}$(?![\\s\\S])"},
+        "report_id": {"type": "string", "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])"},
+        "plan_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"},
+        "preserve_paths": {"type": "array", "maxItems": 256, "items": {"type": "string", "minLength": 1, "maxLength": 512}},
+        "replace_paths": {"type": "array", "maxItems": 256, "items": {"type": "string", "minLength": 1, "maxLength": 512}}
+      },
+      "required": ["original_task_id", "report_id", "plan_sha256", "preserve_paths", "replace_paths"],
       "additionalProperties": false
     },
     "dev_source_task": {

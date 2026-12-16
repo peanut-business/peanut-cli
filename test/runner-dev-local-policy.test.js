@@ -5,7 +5,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {localScope,discover} from '../lib/runner/l0.js';
 import {qualifyDevLocal} from '../lib/runner/dev-local-policy.js';
-import {heartbeatPayload} from '../lib/runner/l0-loop.js';
+import {heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
 import {valid} from '../lib/runner/wire.js';
 
 function fixture(fn,{slug='fixture-app',environment='local-development'}={}){
@@ -47,4 +47,18 @@ test('signed preflight protocol exposes only fixed intent and explicit local con
   assert.ok(valid('task',x.task));
   for(const changes of [{observe_only:true},{environment:'production'},{ref:'v5.1.43-rc.1'},{kind:'dev_apply_upgrade'},{command:'arbitrary'},{root:'/not/a/remote/parameter'},{source_head:'bad'}])assert.equal(valid('task',{...x.task,...changes}),false);
   assert.ok(valid('task_ack',{task_id:x.task.task_id,outcome:'preflight_complete',report_id:'r4_fixture'}));
+}));
+test('conflict choices require original durable task and fixed report',()=>fixture(x=>{
+  const resolution={original_task_id:'task_'+'a'.repeat(32),report_id:'r4_'+'b'.repeat(32),plan_sha256:'c'.repeat(64),preserve_paths:['server/composer.json'],replace_paths:['web/pnpm-lock.yaml']};
+  const task={...x.task,resolution};
+  const prior={done:true,payload:{task_id:resolution.original_task_id,outcome:'preflight_complete',report_id:resolution.report_id}};
+  assert.ok(valid('task',task));
+  assert.ok(heartbeatPayload({scopes:x.scopes},'0.3.13',[],true).capabilities.includes('dev_preflight_resolve'));
+  const command=preflightInvocation(task,prior);
+  assert.equal(command.command,'resolve-preflight');assert.equal(command.opts['--expected-report-id'],resolution.report_id);
+  assert.equal(command.opts['--preserve-paths'],'server/composer.json');
+  assert.throws(()=>preflightInvocation(task,{...prior,done:false}),/DEV_LOCAL_RESOLUTION_RECEIPT_MISMATCH/);
+  assert.throws(()=>preflightInvocation({...task,resolution:{...resolution,replace_paths:resolution.preserve_paths}},prior),/DEV_LOCAL_RESOLUTION_INVALID/);
+  assert.throws(()=>preflightInvocation({...task,resolution:{...resolution,replace_paths:['x,y']}},prior),/DEV_LOCAL_RESOLUTION_INVALID/);
+  assert.equal(valid('task',{...task,resolution:{...resolution,command:'arbitrary'}}),false);
 }));
