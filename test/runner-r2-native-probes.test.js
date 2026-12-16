@@ -22,12 +22,14 @@ test('native git dirty and cached upstream without mutating the repository; unsa
   gitRun(root,['update-ref','refs/remotes/fixture/dev','HEAD']);
   gitRun(root,['config','branch.dev.remote','fixture']);gitRun(root,['config','branch.dev.merge','refs/heads/dev']);
   const index=fs.readFileSync(path.join(root,'.git/index'));
-  const clean=nativeGitFacts(root,root);assert.equal(clean.dirty,false);assert.equal(clean.ahead,0);assert.equal(clean.behind,0);
+  const clean=nativeGitFacts(root,root);assert.equal(clean.dirty,false);assert.equal(clean.dirty_file_count,0);assert.equal(clean.ahead,0);assert.equal(clean.behind,0);
   fs.writeFileSync(path.join(root,'public.txt'),'changed text');assert.equal(nativeGitFacts(root,root).dirty,true);
+  fs.mkdirSync(path.join(root,'new-files'));fs.writeFileSync(path.join(root,'new-files/a.txt'),'a');fs.writeFileSync(path.join(root,'new-files/b.txt'),'b');
+  assert.equal(nativeGitFacts(root,root).dirty_file_count,3);
   assert.deepEqual(fs.readFileSync(path.join(root,'.git/index')),index);
   gitRun(root,['config','filter.fixture.clean','touch SHOULD_NOT_RUN']);
   fs.writeFileSync(path.join(root,'.gitattributes'),'public.txt filter=fixture\n');
-  assert.equal(nativeGitFacts(root,root).dirty,null);
+  assert.equal(nativeGitFacts(root,root).dirty,null);assert.equal(nativeGitFacts(root,root).dirty_file_count,null);
   assert.equal(fs.existsSync(path.join(root,'SHOULD_NOT_RUN')),false);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
@@ -43,4 +45,31 @@ test('real loopback listener probe reports exact pid; runtime installation remai
   assert.equal(groups.services.state,'observed');assert.equal(f.listener_state,'listening');assert.equal(f.pid,process.pid);
   assert.equal(f.identity_state,'mismatch');assert.equal(f.runtime_installation_state,'unverified');
  }finally{await new Promise(resolve=>server.close(resolve));fs.rmSync(root,{recursive:true,force:true});}
+});
+test('strict Git maintenance qualification refuses hidden and interrupted state',()=>{
+ const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-dev-git-'));
+ try{
+  gitRun(root,['init','-b','dev']);fs.writeFileSync(path.join(root,'public.txt'),'original');
+  gitRun(root,['add','public.txt']);gitRun(root,['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
+  const inspect=()=>nativeGitFacts(root,root,{strict:true});
+  assert.equal(inspect().dirty,false);
+  fs.writeFileSync(path.join(root,'public.txt'),'changed');
+  assert.equal(inspect().dirty,true);
+  gitRun(root,['update-index','--assume-unchanged','public.txt']);
+  assert.equal(inspect().dirty,null);
+  gitRun(root,['update-index','--no-assume-unchanged','public.txt']);
+  fs.writeFileSync(path.join(root,'public.txt'),'original');
+  gitRun(root,['update-index','--skip-worktree','public.txt']);
+  assert.equal(inspect().dirty,null);
+  gitRun(root,['update-index','--no-skip-worktree','public.txt']);
+  const sub=path.join(root,'sub');fs.mkdirSync(sub);
+  assert.equal(nativeGitFacts(root,sub,{strict:true}).dirty,null);
+  fs.writeFileSync(path.join(root,'.git','MERGE_HEAD'),gitRun(root,['rev-parse','HEAD'])+'\n');
+  assert.equal(inspect().dirty,null);
+  fs.unlinkSync(path.join(root,'.git','MERGE_HEAD'));
+  assert.equal(inspect().dirty,false);
+  // A staged gitlink is not an independently qualified source tree.
+  gitRun(root,['update-index','--add','--cacheinfo','160000,'+gitRun(root,['rev-parse','HEAD'])+',fixture-submodule']);
+  assert.equal(inspect().dirty,null);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

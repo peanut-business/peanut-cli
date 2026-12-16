@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixture, archive, officialFixture } from './helpers/template-fixture.js';
 import { createProject } from '../lib/create-project.js';
-import { cachePublishedTemplateInput, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject } from '../lib/upgrade-project.js';
+import { cachePublishedTemplateInput, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject, supportsExecutionBatches } from '../lib/upgrade-project.js';
 import { readTemplateArchive, validateTemplatePackage } from '../lib/template-package.js';
 import { sha256 } from '../lib/protocol.js';
 
@@ -572,4 +572,52 @@ test('native journal hint never restarts a started plan and never claims live so
  assert.equal(nativeJournalHint(plan,[ready,started,ready]).next,'freeze_and_reconcile');
  assert.equal(nativeJournalHint(plan,[ready,started,e('recover','recovered')]).next,'verify_recovery_evidence');
  assert.throws(()=>nativeJournalHint(plan,[ready,{...started,plan_sha256:'sha256:'+'c'.repeat(64)}]),/JOURNAL_IDENTITY_MISMATCH/);
+});
+
+test('execution journal separates two authorizations of the same content and freezes legacy lookup',()=>{
+ const sha='a'.repeat(64),plan={candidate:'scaffold-'+sha.slice(0,24),plan_sha256:'sha256:'+sha};
+ const a='exec_'+'1'.repeat(32),b='exec_'+'2'.repeat(32);
+ const e=(id,operation,status)=>({schema_version:2,candidate:plan.candidate,plan_sha256:plan.plan_sha256,identity_sha256:'b'.repeat(64),execution_id:id,operation,status});
+ const history=[e(a,'authorize','ready'),e(a,'apply','started'),e(a,'apply','applied'),e(a,'verify','verified'),e(a,'recover','recovered'),e(b,'authorize','ready')];
+ assert.equal(nativeJournalHint({...plan,execution_id:a},history).journal_state,'recovered');
+ assert.equal(nativeJournalHint({...plan,execution_id:b},history).journal_state,'not_started');
+ assert.equal(nativeJournalHint(plan,history).next,'freeze_and_reconcile');
+ assert.equal(nativeJournalHint({...plan,execution_id:b},[...history,e(b,'apply','started')]).journal_state,'started');
+ assert.equal(nativeJournalHint({...plan,execution_id:b},[...history,e(b,'authorize','ready')]).next,'freeze_and_reconcile');
+ assert.throws(()=>nativeJournalHint({...plan,execution_id:b+'\n'},history),/EXECUTION_PLAN_INVALID/);
+ assert.throws(()=>nativeJournalHint({...plan,execution_id:b},[...history,e('../bad','authorize','ready')]),/JOURNAL_IDENTITY_MISMATCH/);
+});
+
+test('explicit authorization binds a separate snapshot using the pinned published engine',async t=>{
+ const engine=Buffer.from(`<?php
+$o=[];foreach(array_slice($argv,2) as $arg){[$k,$v]=explode('=',substr($arg,2),2);$o[$k]=$v;}
+$command=$argv[1];
+if($command==='capabilities'){echo json_encode(['protocol'=>'peanut.scaffold-upgrade-capabilities.v1','execution_batches'=>true]);exit(0);}
+$root=$o['project-root'];
+file_put_contents($root.'/consumer-calls.jsonl',json_encode([$command,$o])."\\n",FILE_APPEND);
+if($command==='template-plan'){
+ $m=json_decode(file_get_contents($o['template-package-manifest']),true);
+ $plan=['protocol'=>'peanut.scaffold-upgrade-plan.v2','status'=>'ready','identity'=>['to'=>['version'=>$m['version'],'source_commit'=>$m['source']['commit'],'source_tree'=>$m['source']['tree'],'inventory_sha256'=>$m['source']['inventory_sha256']]],'actions'=>[],'manifest_paths'=>['to'=>$o['template-manifest']]];
+ $plan['plan_sha256']='sha256:'.hash('sha256',json_encode([$plan['identity'],$plan['actions']]));$plan['candidate']='scaffold-'.substr($plan['plan_sha256'],7,24);
+}elseif($command==='authorize'){
+ $plan=json_decode(file_get_contents($o['plan']),true);
+ $plan['execution_id']=$o['execution-id'];
+}else{echo json_encode(['status'=>$command==='verify'?'verified':$command]);exit(0);}
+$plan['plan_path']='.peanut/upgrades/plans/'.$plan['candidate'].(isset($plan['execution_id'])?'-'.$plan['execution_id']:'').'.json';
+if(!is_dir($root.'/.peanut/upgrades/plans'))mkdir($root.'/.peanut/upgrades/plans',0700,true);
+file_put_contents($root.'/'.$plan['plan_path'],json_encode($plan));echo json_encode($plan);
+`);
+ const f=officialFixture(t,{engine});await createProject(f.options,f.fetcher);
+ const root=f.options.target,manifest=path.join(root,'.peanut/application-manifest.json');
+ const app=JSON.parse(fs.readFileSync(manifest));app.template.version='5.0.1';fs.writeFileSync(manifest,JSON.stringify(app));
+ const planned=await upgradeProject({path:root,ref:'v5.0.2',plan:true},f.fetcher);
+ assert.equal(supportsExecutionBatches(root,planned.plan_path),true);
+ const before=fs.readFileSync(planned.plan_path),executionId='exec_'+'a'.repeat(32),opts={path:root,authorizePlan:planned.plan_path,executionId,confirmPlanSha256:planned.plan.plan_sha256};
+ await assert.rejects(upgradeProject({...opts,executionId:executionId+'\n'},offline),/ARGUMENTS_INVALID/);
+ await assert.rejects(upgradeProject({...opts,confirmPlanSha256:'sha256:'+'f'.repeat(64)},offline),/EXECUTION_ADMISSION_INVALID/);
+ const authorized=await upgradeProject(opts,offline);
+ assert.equal(authorized.status,'authorized');assert.equal(authorized.execution_id,executionId);assert.notEqual(authorized.plan_path,planned.plan_path);
+ assert.deepEqual(fs.readFileSync(planned.plan_path),before);assert.equal(inspectSavedNativePlan(root,authorized.plan_path).plan_sha256,planned.plan.plan_sha256.slice(7));
+ assert.deepEqual(fs.readFileSync(path.join(root,'consumer-calls.jsonl'),'utf8').trim().split('\n').map(JSON.parse).map(([c])=>c),['template-plan','authorize']);
+ await assert.rejects(upgradeProject({...opts,authorizePlan:authorized.plan_path},offline),/EXECUTION_ADMISSION_INVALID/);
 });

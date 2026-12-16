@@ -1,4 +1,45 @@
-# Peanut development Runner R0 contract · 2.1-r0.1
+# Peanut development Runner R0 contract · 2.1-r0.6
+
+Revision r0.6 binds each newly authorized development source apply to a unique
+execution_id (exec_ followed by 32 lowercase hex digits). The device advertises
+dev_execution_batches and the pinned native preflight reports execution_batches
+true before admission. Recovery and terminal ACKs preserve the original execution
+identity. Missing fields remain readable for historical tasks; no new apply
+may fall back to the legacy protocol. A new signed preflight and authorization
+are required after recovery. A lost authorization result freezes the workspace;
+it is never replayed automatically. Deploy the accepting center before the
+new Runner; the selected official template must itself support the batch contract.
+
+Revision r0.5 adds optional resolution choices to the existing development
+preflight task. The device must advertise dev_preflight_resolve in addition
+to dev_preflight. The center binds the exact original completed task, signed
+blocked report, plan digest and the complete conflict set; the local Runner
+rechecks its saved report and invokes the existing native resolver. A new
+conflict-free signed report is required before any source apply. This creates
+no additional source write permission or runtime adoption authority.
+
+Revision r0.4 adds development source apply/recovery tasks. A separate local
+`--dev-local-write` opt-in (in addition to `--dev-local`) is required. Apply
+binds an exact completed conflict-free preflight task and native plan digest;
+recovery binds the original apply task and its durable native recovery proof.
+Tasks and receipts are scoped to the current installation and binding revision.
+Unknown outcomes freeze further source writes. A native source receipt does not
+prove dependency, database or runtime adoption. R5 remains unchanged. Deploy the
+accepting center and its task-kind widening migration before enabling the CLI.
+
+Revision r0.3 adds the opt-in development preflight task. It uses the existing
+signed poll and acknowledgement protocol, and records the existing R4 report
+ID. Admission requires a fresh clean dev worktree, exact approved stable
+version, pinned source HEAD, an explicit local scope and runtime opt-in,
+and matching local R4 trust. This is preflight only; R5 is unchanged.
+Deploy the accepting center before adopting the new CLI.
+
+Revision r0.2 adds optional `git.dirty_file_count`: the number of changed
+paths reported by the admitted native Git probe, including individual
+untracked paths. It excludes ignored files and submodule-internal changes,
+and is null if unverified. Omitted counts from older runners remain valid.
+Deploy the accepting center before enabling new observations from the CLI.
+The field conveys no filesystem paths and grants no maintenance authority.
 
 Status: frozen interface and offline conformance fixtures, not a deployed endpoint.
 Protocol: peanut-development/runner/v1. Single CLI package; no PSM, AI, WebCodex,
@@ -130,8 +171,9 @@ observe_only. Device capabilities are not permission grants.
 
 POST refresh uses expected_revision and request_id, 202 with original task_id.
 Merge duplicate pending refreshes of same binding/revision; keep tenant object
-authorization and origin audit. Device poll returns only discover/refresh tasks
-with expiration and root/scope references; no program text or parameter strings.
+authorization and origin audit. Device poll returns discover/refresh tasks,
+explicitly opted-in development source tasks, and the preflight task with a fixed stable ref and
+source HEAD. All tasks have bounded expiration and scope references.
 Claim/ack accepted is not success. Discovery success is discovery_complete ack
 with scoped candidates; refresh success only by authenticated observation tied
 to same task/binding/revision/epoch and nonexpired accepted task; partial coverage

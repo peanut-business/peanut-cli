@@ -56,3 +56,13 @@ test('R2 wire allows only frozen read-only operations',()=>{
  }
  assert.throws(()=>makeRequest(st,'shell',{command:'untrusted'}));assert.throws(()=>makeRequest(st,'task-ack',{task_id:'fixture-task',outcome:'accepted',command:'untrusted'}));
 });
+test('optional native dirty count is carried by a signed observation',()=>{
+ const st={...identity(),origin:'https://fixture.example.test',tenant_id:'1',runner_id:'fixture-runner',installation_epoch:1};
+ const git={state:'observed',head:null,branch:'dev',dirty:true,dirty_file_count:3,ahead:null,behind:null,upstream_checked_at:null,repository_state:'independent'};
+ const payload={schema:'dev.observation.v1',observation_id:'obs-fixture-count',binding_id:'fixture-binding',binding_revision:1,capture_seq:1,observed_at:Math.floor(Date.now()/1000),task_id:null,facts:{git}};
+ const request=makeRequest(st,'observations',payload);
+ assert.equal(request.message.payload.facts.git.dirty_file_count,3);
+ assert.ok(verifySignature(request,st.public_key));
+ git.dirty_file_count=-1;assert.throws(()=>makeRequest(st,'observations',payload),/SCHEMA_INVALID/);
+ delete git.dirty_file_count;assert.ok(verifySignature(makeRequest(st,'observations',payload),st.public_key));
+});

@@ -1,6 +1,6 @@
 {
   "protocol": "peanut-development/runner/v1",
-  "revision": "2.1-r0.1",
+  "revision": "2.1-r0.6",
   "schema": "runner.schema.json",
   "wire": {
     "request": "#/definitions/request",
@@ -167,6 +167,33 @@
         "request": null,
         "response": "admin_task",
         "success_status": 200,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/dev-preflight",
+        "permission": "delivery.catalog.development.upgrade.review",
+        "request": "admin_dev_preflight",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/dev-apply-upgrade",
+        "permission": "delivery.catalog.development.upgrade.review",
+        "request": "admin_dev_source",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/dev-recover-upgrade",
+        "permission": "delivery.catalog.development.upgrade.review",
+        "request": "admin_dev_source",
+        "response": "admin_task",
+        "success_status": 202,
         "step": 2
       },
       {

@@ -15,7 +15,7 @@ import {cycle,heartbeatPayload} from '../lib/runner/l0-loop.js';
 import {r4Command,r5LocalReadiness} from '../lib/runner/r4.js';
 
 const args=process.argv.slice(2),command=args.shift()??'help',opts={};
-for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--instances-stdin','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--instances-stdin'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
+for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--instances-stdin','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--instances-stdin'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
 const profile=opts['--profile']??'default',dir=profileDir(profile),socket=path.join(dir,'runner.sock');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const version=pkg.version;
@@ -55,15 +55,24 @@ async function hiddenCode(prompt){
   finally{rl.close();process.stderr.write('\n');}
 }
 async function heartbeat(v){
-  return send(v,'heartbeat',heartbeatPayload(readL0(dir,v),version));
+  const running=await control('status');
+  return send(v,'heartbeat',heartbeatPayload(readL0(dir,v),version,[],running?.dev_local===true,running?.dev_local_write===true));
 }
 async function main(){
   if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. R5: write-readiness --binding ID. No apply command.');return;}
   if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness'].includes(command))fail('COMMAND_UNSUPPORTED');
   if(process.platform!=='win32'&&Buffer.byteLength(socket)>103)fail('RUNNER_SOCKET_PATH_TOO_LONG');
-  const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground'],'scope-add':['--profile','--root','--label'],'scope-remove':['--profile','--scope-id']};
+  const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground','--dev-local','--dev-local-write'],'scope-add':['--profile','--root','--label','--dev-local'],'scope-remove':['--profile','--scope-id']};
   if(Object.keys(opts).some(k=>!(accepted[command]??['--profile']).includes(k)))fail('ARGUMENT_INVALID');
-  if(['analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight'].includes(command)){const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');out(await r4Command(command,opts,dir,v));return;}
+  if(opts['--dev-local-write']===true&&opts['--dev-local']!==true)fail('ARGUMENT_INVALID');
+  if(['analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight'].includes(command)){
+    const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
+    if(!['analyze','preflight-check'].includes(command)&&fs.existsSync(socket)){
+      const current=await control('status');
+      if(!current||current.dev_local===true)fail('RUNNER_ALREADY_RUNNING');
+    }
+    out(await r4Command(command,opts,dir,v));return;
+  }
   if(command==='write-readiness'){const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');out(await r5LocalReadiness(opts,dir,v));return;}
   if(command.startsWith('scope-')){
     const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
@@ -72,6 +81,7 @@ async function main(){
     if(command==='scope-add'){
       if(!opts['--root']||!opts['--label'])fail('ARGUMENT_INVALID');
       const scope=localScope(opts['--root'],opts['--label']);
+      if(opts['--dev-local']===true)scope.dev_local=true;
       const existing=l0.scopes.findIndex(x=>x.scope_id===scope.scope_id);
       if(existing<0){if(l0.scopes.length>=32)fail('SCOPE_LIMIT');l0.scopes.push(scope);}else l0.scopes[existing]=scope;
       writeL0(dir,l0);
@@ -81,7 +91,7 @@ async function main(){
       pruneDetachedCandidates(l0);
       writeL0(dir,l0);
     }
-    out({scopes:l0.scopes.map(({scope_id,label})=>({scope_id,label}))});return;
+    out({scopes:l0.scopes.map(({scope_id,label,dev_local})=>({scope_id,label,dev_local:dev_local===true}))});return;
   }
   if(command==='login'){
     if(opts['--foreground'])fail('ARGUMENT_INVALID');
@@ -98,7 +108,7 @@ async function main(){
     const active={...rest,state:'active',runner_id:result.runner_id,installation_epoch:result.installation_epoch,center_public_key:result.center_public_key};
     save(dir,active);out(publicState(active));return;
   }
-  if(command==='status'){out({...publicState(load(dir)),running:!!await control('status')});return;}
+  if(command==='status'){const current=await control('status');out({...publicState(load(dir)),running:!!current,dev_local:current?.dev_local===true,dev_local_write:current?.dev_local_write===true});return;}
   if(command==='stop'){out(await stopRunner());return;}
   if(command==='revoke'){
     await stopRunner();const v=load(dir);
@@ -109,9 +119,10 @@ async function main(){
   if(command==='doctor'){const result=await heartbeat(v);out({state:result.state,server_time:result.server_time,protocol:'peanut-development/runner/v1',node:process.version});return;}
   if(process.platform==='win32')fail('R1_OS_UNSUPPORTED');
   if(!opts['--foreground']){
-    if(await control('status')){out({running:true,already_running:true});return;}
-    const child=spawn(process.execPath,[...process.execArgv.filter(flag=>flag==='--use-system-ca'),fileURLToPath(import.meta.url),'start','--profile',profile,'--foreground'],{detached:true,stdio:'ignore'});child.unref();
-    for(let i=0;i<20;i++){await sleep(150);if(await control('status')){out({running:true});return;}}
+    const current=await control('status');
+    if(current){if((opts['--dev-local']===true)!==(current.dev_local===true)||(opts['--dev-local-write']===true)!==(current.dev_local_write===true))fail('RUNNER_RESTART_REQUIRED');out({running:true,already_running:true,dev_local:current.dev_local===true,dev_local_write:current.dev_local_write===true});return;}
+    const child=spawn(process.execPath,[...process.execArgv.filter(flag=>flag==='--use-system-ca'),fileURLToPath(import.meta.url),'start','--profile',profile,'--foreground',...(opts['--dev-local']===true?['--dev-local']:[]),...(opts['--dev-local-write']===true?['--dev-local-write']:[])],{detached:true,stdio:'ignore'});child.unref();
+    for(let i=0;i<20;i++){await sleep(150);const started=await control('status');if(started){out({running:true,dev_local:started.dev_local===true,dev_local_write:started.dev_local_write===true});return;}}
     fail('RUNNER_START_UNVERIFIED');
   }
   ensureDir(dir);
@@ -122,7 +133,7 @@ async function main(){
   const server=net.createServer({allowHalfOpen:true},c=>{
     let input='';c.setTimeout(1500);
     c.on('data',b=>{input+=b;if(input.length>32)c.destroy();});
-    c.on('end',()=>{if(input==='status\n'||input==='stop\n'){if(input==='stop\n')stopping=true;c.end(JSON.stringify({running:!stopping,heartbeat:last}));}else c.destroy();});
+    c.on('end',()=>{if(input==='status\n'||input==='stop\n'){if(input==='stop\n')stopping=true;c.end(JSON.stringify({running:!stopping,heartbeat:last,dev_local:opts['--dev-local']===true,dev_local_write:opts['--dev-local-write']===true}));}else c.destroy();});
     c.on('timeout',()=>c.destroy());c.on('error',()=>{});
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(socket,resolve);});
@@ -133,7 +144,7 @@ async function main(){
     while(!stopping){
       try{const current=load(dir);if(current?.state!=='active'||current.runner_id!==v.runner_id)break;
         const heartbeatDue=Date.now()-lastHeartbeat>=30000;
-        await cycle(current,dir,version,{heartbeatDue});if(heartbeatDue)lastHeartbeat=Date.now();last='active';delay=9000+Math.floor(Math.random()*2001);
+        await cycle(current,dir,version,{heartbeatDue,devLocal:opts['--dev-local']===true,devLocalWrite:opts['--dev-local-write']===true});if(heartbeatDue)lastHeartbeat=Date.now();last='active';delay=9000+Math.floor(Math.random()*2001);
       }catch(e){if(e.message==='DEVICE_AUTH_DENIED'||e.message==='DEVICE_REVOKED'){last='denied';break;}lastHeartbeat=0;last='offline';delay=Math.min(300000,Math.max(1000,delay*2));}
       for(let i=0;i<delay&&!stopping;i+=250)await sleep(Math.min(250,delay-i));
     }

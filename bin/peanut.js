@@ -43,6 +43,7 @@ const commandHelp = {
         + '       peanut upgrade --resolve-plan <plan> --confirm-plan-sha256 <sha256:...> --preserve-paths <paths|-> --replace-paths <paths|-> [--path <application>]\n'
         + '       peanut upgrade --verify-plan <plan> [--path <application>]\n'
         + '       peanut upgrade --journal-plan <plan> [--path <application>]\n'
+        + '       peanut upgrade --authorize-plan <plan> --execution-id <exec_32hex> --confirm-plan-sha256 <sha256:...> [--path <application>]\n'
         + '       peanut upgrade --prune [--keep-backups <count>] [--path <application>] (read-only retention preview)\n'
         + '       peanut upgrade --restore-baseline <plan> --baseline-archive <file> --baseline-archive-sha256 <sha256> [--check] [--path <application>]\n'
         + '       peanut upgrade --retire-baseline <plan> --baseline-archive <file> --baseline-archive-sha256 <sha256> [--check] [--path <application>]\n'
@@ -278,6 +279,7 @@ function parseUpgradeArguments(raw) {
     const map = new Map([
         ['--path', 'path'], ['--ref', 'ref'], ['--channel', 'channel'], ['--apply-plan', 'applyPlan'], ['--resolve-plan','resolvePlan'],
         ['--recover-plan', 'recoverPlan'], ['--verify-plan','verifyPlan'], ['--journal-plan','journalPlan'], ['--confirm-plan-sha256', 'confirmPlanSha256'],
+        ['--authorize-plan', 'authorizePlan'], ['--execution-id', 'executionId'],
         ['--preserve-paths', 'preservePaths'], ['--replace-paths', 'replacePaths'],
         ['--archive', 'archive'], ['--manifest', 'manifest'], ['--baseline-mode-manifest', 'baselineModeManifest'],
         ['--expected-archive-sha256','expectedArchiveSha256'],['--expected-metadata-sha256','expectedMetadataSha256'],['--expected-candidate-lock-sha256','expectedCandidateLockSha256'],
@@ -310,12 +312,14 @@ function parseUpgradeArguments(raw) {
         || (!values.restoreBaseline && !values.retireBaseline && (values.baselineArchive !== undefined || values.baselineArchiveSha256 !== undefined))
         || (values.prune && Object.keys(values).some(key => !['path', 'prune', 'keepBackups'].includes(key)))
         || (!values.prune && values.keepBackups !== undefined)
-        || [values.check, values.plan, values.applyPlan, values.resolvePlan, values.recoverPlan, values.verifyPlan, values.journalPlan, values.yes].filter(Boolean).length > 1
+        || [values.check, values.plan, values.applyPlan, values.resolvePlan, values.recoverPlan, values.verifyPlan, values.journalPlan, values.authorizePlan, values.yes].filter(Boolean).length > 1
+        || (values.authorizePlan && (Object.keys(values).some(key => !['path','authorizePlan','executionId','confirmPlanSha256'].includes(key)) || values.executionId?.length!==37 || !/^exec_[a-f0-9]{32}$/.test(values.executionId ?? '') || values.confirmPlanSha256?.length!==71 || !/^sha256:[a-f0-9]{64}$/.test(values.confirmPlanSha256 ?? '')))
+        || (!values.authorizePlan && values.executionId !== undefined)
         || ((values.applyPlan || values.resolvePlan || values.recoverPlan || values.verifyPlan || values.journalPlan) && (values.ref || values.channel || values.archive || values.manifest || values.baselineModeManifest || values.sourceCheckout))
         || (['expectedArchiveSha256','expectedMetadataSha256','expectedCandidateLockSha256'].some(k=>values[k]!==undefined)
             && (!values.ref||(!values.check&&!values.plan)||values.archive||values.manifest||!['expectedArchiveSha256','expectedMetadataSha256','expectedCandidateLockSha256'].every(k=>/^[a-f0-9]{64}$/.test(values[k]??''))))
         || (values.sourceCheckout && (!values.archive || !values.manifest || values.ref || values.channel))
-        || ((values.confirmPlanSha256 || values.preservePaths || values.replacePaths) && !values.applyPlan && !values.resolvePlan)) {
+        || ((values.confirmPlanSha256 || values.preservePaths || values.replacePaths) && !values.applyPlan && !values.resolvePlan && !values.authorizePlan)) {
         throw new Error('PEANUT_UPGRADE_ARGUMENTS_INVALID');
     }
     return values;
