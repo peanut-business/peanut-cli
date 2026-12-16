@@ -1,4 +1,14 @@
-# Peanut development Runner R0 contract · 2.1-r0.5
+# Peanut development Runner R0 contract · 2.1-r0.6
+
+Revision r0.6 binds each newly authorized development source apply to a unique
+execution_id (exec_ followed by 32 lowercase hex digits). The device advertises
+dev_execution_batches and the pinned native preflight reports execution_batches
+true before admission. Recovery and terminal ACKs preserve the original execution
+identity. Missing fields remain readable for historical tasks; no new apply
+may fall back to the legacy protocol. A new signed preflight and authorization
+are required after recovery. A lost authorization result freezes the workspace;
+it is never replayed automatically. Deploy the accepting center before the
+new Runner; the selected official template must itself support the batch contract.
 
 Revision r0.5 adds optional resolution choices to the existing development
 preflight task. The device must advertise dev_preflight_resolve in addition

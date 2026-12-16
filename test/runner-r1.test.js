@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {canonical,parseWire,verifySignature,acceptResponse,makeRequest,identity,valid,origin} from '../lib/runner/wire.js';
+import {sign} from 'node:crypto';
+import {sha256} from '../lib/protocol.js';
+import {canonical,parseWire,verifySignature,acceptResponse,makeRequest,identity,valid,origin,keyId} from '../lib/runner/wire.js';
 import {ensureDir,save,load,pending,publicState} from '../lib/runner/state.js';
 const v=JSON.parse(fs.readFileSync(new URL('../lib/runner/contracts/v1/vectors.json',import.meta.url)));
 test('actual wire uses frozen cross-language fixtures',()=>{
@@ -27,4 +29,18 @@ test('protected local pending state preserves retry identity, no secret in proje
     assert.equal(fs.statSync(path.join(dir,'identity.json')).mode&0o777,0o600);
     assert.ok(!Object.hasOwn(publicState(again),'private_key'));assert.throws(()=>pending(again,st.origin,'1','another-grant','fixture'));
   }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+test('signed poll and terminal receipt bind the independent execution id',()=>{
+  const device=identity(),center=identity(),st={...device,origin:'https://fixture.example.test',tenant_id:'1',runner_id:'fixture',installation_epoch:1};
+  const now=v.now,q=makeRequest(st,'poll',{limit:1},'a'.repeat(32),now),m=q.message;
+  const task={task_id:'task_'+'1'.repeat(32),kind:'dev_apply_upgrade',binding_id:'binding_fixture',binding_revision:1,root_id:'root_fixture',expires_at:now+420,observe_only:false,environment:'development',channel:'stable',source_head:'b'.repeat(40),ref:'v5.1.43',original_task_id:'task_preflight',report_id:'r4_fixture',plan_sha256:'c'.repeat(64),execution_id:'exec_'+'d'.repeat(32)};
+  const response={message:{protocol:m.protocol,direction:'response',audience:m.audience,method:m.method,path:m.path,tenant_id:m.tenant_id,runner_id:m.runner_id,installation_epoch:m.installation_epoch,key_id:keyId(center.public_key),issued_at:now,request_id:m.request_id,request_nonce:m.nonce,request_sha256:sha256(canonical(m)),http_status:200,payload:{tasks:[task],counter_challenges:[]}}};
+  response.signature=sign(null,Buffer.from(canonical(response.message)),center.private_key).toString('base64url');
+  assert.equal(acceptResponse(q,response,200,center.public_key,now).tasks[0].execution_id,task.execution_id);
+  const ack=makeRequest(st,'task-ack',{task_id:task.task_id,outcome:'dev_source_complete',phase:'source_verified',plan_sha256:task.plan_sha256,execution_id:task.execution_id,recovery_available:true,runtime_verified:false},'e'.repeat(32),now);
+  assert.equal(verifySignature(ack,device.public_key),true);
+  const tampered=structuredClone(response);tampered.message.payload.tasks[0].execution_id='exec_'+'f'.repeat(32);
+  assert.throws(()=>acceptResponse(q,tampered,200,center.public_key,now),/RESPONSE_SIGNATURE_INVALID/);
+  const changed=structuredClone(ack);changed.message.payload.execution_id='exec_'+'f'.repeat(32);
+  assert.equal(verifySignature(changed,device.public_key),false);
 });

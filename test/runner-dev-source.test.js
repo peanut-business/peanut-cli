@@ -81,9 +81,15 @@ test('apply requires original report, stable target, current binding and recent 
   for(const patch of [{report_id:'r4_'+'c'.repeat(32)},{plan_sha256:'c'.repeat(64)},{binding_revision:2},{ref:'v5.1.42'}])assert.throws(()=>assertDevApplyReceipt({...task,...patch},receipt,state,1000),/DEV_LOCAL_PLAN_MISMATCH/);
   assert.throws(()=>assertDevApplyReceipt(task,receipt,state,1601),/DEV_LOCAL_PLAN_MISMATCH/);
   assert.throws(()=>assertDevApplyReceipt(task,receipt,{...state,installation_epoch:2},1000),/DEV_LOCAL_PLAN_MISMATCH/);
+  const exec={...task,execution_id:'exec_'+'a'.repeat(32)};
+  assert.throws(()=>assertDevApplyReceipt(exec,receipt,state,1000),/DEV_LOCAL_EXECUTION_BATCH_UNSUPPORTED/);
+  receipt.report.native.execution_batches=true;
+  assert.doesNotThrow(()=>assertDevApplyReceipt(exec,receipt,state,1000));
+  for(const id of ['../escape',exec.execution_id+'\n','exec_'+'A'.repeat(32)])assert.throws(()=>assertDevApplyReceipt({...exec,execution_id:id},receipt,state,1000),/DEV_LOCAL_EXECUTION_BATCH_UNSUPPORTED/);
 });
 test('internal native source adapters default to denied, even without a local profile',async()=>{
-  await assert.rejects(devSourceApply({kind:'dev_apply_upgrade'},'/not-a-profile',{state:'active'}),/DEV_LOCAL_TASK_DENIED/);
+  await assert.rejects(devSourceApply({kind:'dev_apply_upgrade'},'/not-a-profile',{state:'active'}),/DEV_LOCAL_EXECUTION_BATCH_REQUIRED/);
+  await assert.rejects(devSourceApply({kind:'dev_apply_upgrade',execution_id:'exec_'+'b'.repeat(32)},'/not-a-profile',{state:'active'}),/DEV_LOCAL_TASK_DENIED/);
   await assert.rejects(devSourceRecover({kind:'dev_recover_upgrade'},'/not-a-profile',{state:'active'}),/DEV_LOCAL_TASK_DENIED/);
 });
 test('restart reads durable outcomes without native re-execution and retains unsent mutations',()=>{
@@ -91,7 +97,7 @@ test('restart reads durable outcomes without native re-execution and retains uns
   const dir=path.join(parent,'profile');fs.mkdirSync(dir,{mode:0o700});
   try{
     const state={runner_id:'fixture',installation_epoch:1};
-    const task={task_id:'task_'+'a'.repeat(32),kind:'dev_apply_upgrade',plan_sha256:'b'.repeat(64)};
+    const task={task_id:'task_'+'a'.repeat(32),kind:'dev_apply_upgrade',plan_sha256:'b'.repeat(64),execution_id:'exec_'+'d'.repeat(32)};
     const op=path.join(dir,'dev-operation-'+task.task_id+'.json');
     const save=(phase,seal)=>fs.writeFileSync(op,JSON.stringify({identity:state,task,phase,seal}),{mode:0o600});
     save('started',null);
@@ -100,6 +106,7 @@ test('restart reads durable outcomes without native re-execution and retains uns
     assert.equal(devSourceOutcome(task,dir,state).phase,'source_verified');
     assert.equal(devSourceOutcome(task,dir,state).recovery_available,true);
     assert.equal(devSourceOutcome({...task,plan_sha256:'c'.repeat(64)},dir,state).phase,'outcome_unknown');
+    assert.equal(devSourceOutcome({...task,execution_id:'exec_'+'e'.repeat(32)},dir,state).phase,'outcome_unknown');
     save('source_verified',null);
     assert.equal(devSourceOutcome(task,dir,state).phase,'outcome_unknown');
     const v={tasks:{unacked:{expires_at:1,mutation:true,done:false},acked:{expires_at:1,mutation:true,done:true},read:{expires_at:1}}};

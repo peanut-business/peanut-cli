@@ -974,10 +974,11 @@
               "dev_preflight",
               "dev_preflight_resolve",
               "dev_apply_upgrade",
-              "dev_recover_upgrade"
+              "dev_recover_upgrade",
+              "dev_execution_batches"
             ]
           },
-          "maxItems": 6,
+          "maxItems": 7,
           "minItems": 0
         },
         "counter_proofs": {
@@ -1411,6 +1412,7 @@
     "dev_source_task": {
       "type": "object",
       "properties": {
+        "execution_id": {"type": "string", "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"},
         "task_id": {
           "type": "string",
           "minLength": 1,
@@ -1501,6 +1503,7 @@
     "dev_source_ack": {
       "type": "object",
       "properties": {
+        "execution_id": {"type": "string", "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"},
         "task_id": {
           "type": "string",
           "minLength": 1,
@@ -2297,6 +2300,7 @@
     "admin_task": {
       "type": "object",
       "properties": {
+        "execution_id": {"type": "string", "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"},
         "kind": {"enum": ["dev_preflight", "dev_apply_upgrade", "dev_recover_upgrade"]},
         "target_ref": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"},
         "original_task_id": {"type": "string", "pattern": "^task_[a-f0-9]{32}$"},

@@ -47,6 +47,16 @@ test('signed preflight protocol exposes only fixed intent and explicit local con
   assert.ok(valid('task',x.task));
   for(const changes of [{observe_only:true},{environment:'production'},{ref:'v5.1.43-rc.1'},{kind:'dev_apply_upgrade'},{command:'arbitrary'},{root:'/not/a/remote/parameter'},{source_head:'bad'}])assert.equal(valid('task',{...x.task,...changes}),false);
   assert.ok(valid('task_ack',{task_id:x.task.task_id,outcome:'preflight_complete',report_id:'r4_fixture'}));
+  const write=heartbeatPayload({scopes:x.scopes},'0.3.13',[],true,true);
+  assert.ok(valid('heartbeat',write));assert.ok(write.capabilities.includes('dev_execution_batches'));
+  assert.ok(!on.capabilities.includes('dev_execution_batches'));
+  const task={...x.task,kind:'dev_apply_upgrade',original_task_id:'task_original',report_id:'r4_fixture',plan_sha256:'b'.repeat(64),execution_id:'exec_'+'c'.repeat(32)};
+  const ack={task_id:task.task_id,outcome:'dev_source_complete',phase:'source_verified',plan_sha256:task.plan_sha256,execution_id:task.execution_id,recovery_available:true,runtime_verified:false};
+  assert.ok(valid('task',task));assert.ok(valid('task_ack',ack));
+  for(const id of ['../bad',task.execution_id+'\n','exec_'+'A'.repeat(32)]){
+    assert.equal(valid('task',{...task,execution_id:id}),false);
+    assert.equal(valid('task_ack',{...ack,execution_id:id}),false);
+  }
 }));
 test('conflict choices require original durable task and fixed report',()=>fixture(x=>{
   const resolution={original_task_id:'task_'+'a'.repeat(32),report_id:'r4_'+'b'.repeat(32),plan_sha256:'c'.repeat(64),preserve_paths:['server/composer.json'],replace_paths:['web/pnpm-lock.yaml']};

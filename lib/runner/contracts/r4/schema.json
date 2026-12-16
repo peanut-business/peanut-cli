@@ -527,6 +527,7 @@
     "r4_native": {
       "type": "object",
       "properties": {
+        "execution_batches": {"type": "boolean"},
         "status": {
           "enum": [
             "not_run",

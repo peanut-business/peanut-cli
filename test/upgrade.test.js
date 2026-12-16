@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixture, archive, officialFixture } from './helpers/template-fixture.js';
 import { createProject } from '../lib/create-project.js';
-import { cachePublishedTemplateInput, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject } from '../lib/upgrade-project.js';
+import { cachePublishedTemplateInput, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject, supportsExecutionBatches } from '../lib/upgrade-project.js';
 import { readTemplateArchive, validateTemplatePackage } from '../lib/template-package.js';
 import { sha256 } from '../lib/protocol.js';
 
@@ -591,7 +591,9 @@ test('execution journal separates two authorizations of the same content and fre
 test('explicit authorization binds a separate snapshot using the pinned published engine',async t=>{
  const engine=Buffer.from(`<?php
 $o=[];foreach(array_slice($argv,2) as $arg){[$k,$v]=explode('=',substr($arg,2),2);$o[$k]=$v;}
-$root=$o['project-root'];$command=$argv[1];
+$command=$argv[1];
+if($command==='capabilities'){echo json_encode(['protocol'=>'peanut.scaffold-upgrade-capabilities.v1','execution_batches'=>true]);exit(0);}
+$root=$o['project-root'];
 file_put_contents($root.'/consumer-calls.jsonl',json_encode([$command,$o])."\\n",FILE_APPEND);
 if($command==='template-plan'){
  $m=json_decode(file_get_contents($o['template-package-manifest']),true);
@@ -609,6 +611,7 @@ file_put_contents($root.'/'.$plan['plan_path'],json_encode($plan));echo json_enc
  const root=f.options.target,manifest=path.join(root,'.peanut/application-manifest.json');
  const app=JSON.parse(fs.readFileSync(manifest));app.template.version='5.0.1';fs.writeFileSync(manifest,JSON.stringify(app));
  const planned=await upgradeProject({path:root,ref:'v5.0.2',plan:true},f.fetcher);
+ assert.equal(supportsExecutionBatches(root,planned.plan_path),true);
  const before=fs.readFileSync(planned.plan_path),executionId='exec_'+'a'.repeat(32),opts={path:root,authorizePlan:planned.plan_path,executionId,confirmPlanSha256:planned.plan.plan_sha256};
  await assert.rejects(upgradeProject({...opts,executionId:executionId+'\n'},offline),/ARGUMENTS_INVALID/);
  await assert.rejects(upgradeProject({...opts,confirmPlanSha256:'sha256:'+'f'.repeat(64)},offline),/EXECUTION_ADMISSION_INVALID/);
