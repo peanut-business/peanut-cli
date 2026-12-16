@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash,sign} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {sealDevRecovery,devSourceApply,devSourceRecover,devSourceOutcome} from '../lib/runner/r4.js';
+import {sealDevRecovery,devSourceApply,devSourceRecover,devSourceOutcome,reconcileUnstarted} from '../lib/runner/r4.js';
 import {compact,readL0,writeL0} from '../lib/runner/l0-state.js';
 import {assertDevApplyReceipt} from '../lib/runner/dev-local-policy.js';
 import {cycle} from '../lib/runner/l0-loop.js';
@@ -94,6 +94,27 @@ test('internal native source adapters default to denied, even without a local pr
   await assert.rejects(devSourceApply({kind:'dev_apply_upgrade'},'/not-a-profile',{state:'active'}),/DEV_LOCAL_EXECUTION_BATCH_REQUIRED/);
   await assert.rejects(devSourceApply({kind:'dev_apply_upgrade',execution_id:'exec_'+'b'.repeat(32)},'/not-a-profile',{state:'active'}),/DEV_LOCAL_TASK_DENIED/);
   await assert.rejects(devSourceRecover({kind:'dev_recover_upgrade'},'/not-a-profile',{state:'active'}),/DEV_LOCAL_TASK_DENIED/);
+});
+test('unstarted settlement cannot be an arbitrary state override and uses a closed signed proof',async()=>{
+  await assert.rejects(reconcileUnstarted({},'/not-a-profile',{state:'active'}),/DEV_LOCAL_TASK_DENIED/);
+  const task_id='task_'+'a'.repeat(32),execution_id='exec_'+'b'.repeat(32),plan_sha256='c'.repeat(64);
+  const proof={kind:'native_authorization_not_started',source_head:'d'.repeat(40),report_id:'r4_'+'e'.repeat(32),proof_sha256:'f'.repeat(64)};
+  const ack={task_id,execution_id,plan_sha256,outcome:'dev_source_complete',phase:'blocked_no_change',recovery_available:false,runtime_verified:false,reconciliation:proof};
+  assert.ok(valid('task_ack',ack));
+  assert.ok(!valid('task_ack',{...ack,reconciliation:{...proof,kind:'operator_override'}}));
+  assert.ok(!valid('task_ack',{...ack,reconciliation:{...proof,proof_sha256:'invalid'}}));
+  assert.ok(!valid('task_ack',{...ack,reconciliation:{...proof,raw_path:'/private/secret'}}));
+  const parent=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-settle-deny-'));
+  const dir=path.join(parent,'profile');fs.mkdirSync(dir,{mode:0o700});
+  try{
+    const state={state:'active',runner_id:'fixture',installation_epoch:1},binding_id='binding_'+'a'.repeat(32),task={task_id,execution_id,plan_sha256,binding_id,kind:'dev_apply_upgrade'};
+    const opts={'--task':task_id,'--execution-id':execution_id,'--binding':binding_id,'--confirm-plan-sha256':plan_sha256};
+    const file=path.join(dir,'dev-operation-'+task_id+'.json');
+    for(const changed of [{phase:'source_partial'},{execution_receipt:{}},{seal:{}},{finished_at:null},{task:{...task,execution_id:'exec_'+'a'.repeat(32)}}]){
+      fs.writeFileSync(file,JSON.stringify({task,phase:'outcome_unknown',started_at:100,finished_at:101,seal:null,...changed}),{mode:0o600});
+      const before=fs.readFileSync(file);await assert.rejects(reconcileUnstarted(opts,dir,state),/DEV_LOCAL_RECOVERY_UNVERIFIED/);assert.deepEqual(fs.readFileSync(file),before);
+    }
+  }finally{fs.rmSync(parent,{recursive:true,force:true});}
 });
 test('restart reads durable outcomes without native re-execution and retains unsent mutations',()=>{
   const parent=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-dev-replay-'));
