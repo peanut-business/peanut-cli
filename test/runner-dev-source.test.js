@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {createHash} from 'node:crypto';
+import {createHash,sign} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {sealDevRecovery,devSourceApply,devSourceRecover,devSourceOutcome} from '../lib/runner/r4.js';
-import {compact} from '../lib/runner/l0-state.js';
+import {compact,readL0,writeL0} from '../lib/runner/l0-state.js';
 import {assertDevApplyReceipt} from '../lib/runner/dev-local-policy.js';
+import {cycle} from '../lib/runner/l0-loop.js';
+import {localScope,discover} from '../lib/runner/l0.js';
+import {canonical,identity,keyId,valid} from '../lib/runner/wire.js';
 
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const sorted=x=>Array.isArray(x)?'['+x.map(sorted).join(',')+']':x!==null&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+sorted(x[k])).join(',')+'}':JSON.stringify(x);
@@ -112,4 +115,95 @@ test('restart reads durable outcomes without native re-execution and retains uns
     const v={tasks:{unacked:{expires_at:1,mutation:true,done:false},acked:{expires_at:1,mutation:true,done:true},read:{expires_at:1}}};
     compact(v,1000);assert.deepEqual(Object.keys(v.tasks),['unacked']);
   }finally{fs.rmSync(parent,{recursive:true,force:true});}
+});
+
+// Exercise the real loop and signed wire contract without contacting a center.
+function loopFixture(t){
+  const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-dev-loop-'));
+  const dir=path.join(root,'profile'),app=path.join(root,'app');
+  fs.mkdirSync(dir,{mode:0o700});fs.mkdirSync(app);
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const center=identity(),state={...identity(),state:'active',origin:'https://fixture.example.test',
+    tenant_id:'1',runner_id:'fixture',installation_epoch:1,center_public_key:center.public_key};
+  const logs=[],acks=[];
+  let tasks=[],failAck=false;
+  t.mock.method(process.stderr,'write',chunk=>{logs.push(String(chunk));return true;});
+  t.mock.method(globalThis,'fetch',async(_url,options)=>{
+    const {message:q}=JSON.parse(options.body);
+    let payload;
+    if(q.path.endsWith('/poll'))payload={tasks,counter_challenges:[]};
+    else{
+      assert.ok(q.path.endsWith('/task-ack'));
+      assert.ok(valid('task_ack',q.payload));acks.push(q);
+      if(failAck&&q.payload.outcome==='dev_source_complete'&&q.payload.task_id===tasks.at(-1).task_id){
+        failAck=false;throw Error('synthetic transport interruption');
+      }
+      payload={task_id:q.payload.task_id,state:q.payload.outcome};
+    }
+    const m={protocol:q.protocol,direction:'response',audience:q.audience,method:q.method,path:q.path,
+      tenant_id:q.tenant_id,runner_id:q.runner_id,installation_epoch:q.installation_epoch,request_id:q.request_id,
+      key_id:keyId(center.public_key),issued_at:q.issued_at,request_nonce:q.nonce,request_sha256:sha(canonical(q)),http_status:200,payload};
+    return new Response(canonical({message:m,signature:sign(null,Buffer.from(canonical(m)),center.private_key).toString('base64url')}),{status:200});
+  });
+  const base={kind:'dev_preflight',binding_id:'binding_fixture',binding_revision:1,root_id:'root_fixture',
+    observe_only:false,environment:'development',channel:'stable',ref:'v5.1.43',source_head:'a'.repeat(40),
+    expires_at:Math.floor(Date.now()/1000)+420};
+  return {app,dir,state,base,logs,acks,setTasks:value=>{tasks=value;},interruptLastAck:()=>{failAck=true;},
+    run:()=>cycle(state,dir,'0.3.14',{heartbeatDue:false,devLocal:true,devLocalWrite:false})};
+}
+test('loop ordinary failures log only fixed codes and preserve signed ack mapping',async t=>{
+  const f=loopFixture(t);
+  fs.mkdirSync(path.join(f.app,'.peanut'));
+  fs.writeFileSync(path.join(f.app,'.peanut/application-manifest.json'),JSON.stringify({application:{slug:'fixture-app',version:'1.0.0'},edition:{name:'multi-tenant'},template:{version:'5.1.41'}}));
+  const scope=localScope(f.app,'fixture'),record=discover([scope],[scope.scope_id])[0];
+  const v=readL0(f.dir,f.state);v.scopes=[scope];v.candidates=[record];
+  v.bindings[f.base.binding_id]={revision:1,root_id:record.candidate.root_id};writeL0(f.dir,v);
+  const known={...f.base,root_id:record.candidate.root_id,task_id:'task_known'};
+  f.setTasks([known]);await f.run();
+  assert.deepEqual(f.acks.at(-1).payload,{task_id:known.task_id,outcome:'failed',reason:'UNAUTHORIZED'});
+  assert.deepEqual(JSON.parse(f.logs[0]),{task_id:known.task_id,kind:known.kind,code:'DEV_LOCAL_SCOPE_REQUIRED',mappedReason:'UNAUTHORIZED'});
+  const original=fs.lstatSync;
+  t.mock.method(fs,'lstatSync',(file,...args)=>{
+    if(file===f.app)throw Error('synthetic sensitive text /Users/secret/path/file.json');
+    return original(file,...args);
+  });
+  const unknown={...known,task_id:'task_unknown'};
+  f.setTasks([unknown]);await f.run();
+  assert.deepEqual(f.acks.at(-1).payload,{task_id:unknown.task_id,outcome:'failed',reason:'UNREADABLE'});
+  assert.deepEqual(JSON.parse(f.logs[1]),{task_id:unknown.task_id,kind:unknown.kind,code:'UNKNOWN',mappedReason:'UNREADABLE'});
+  assert.equal(f.logs.length,2);assert.ok(f.logs.every(line=>line.split('\n').length===2));
+  assert.doesNotMatch(f.logs.join(''),/secret|sensitive|file\.json/);
+  const saved=readL0(f.dir,f.state);assert.equal(saved.tasks[known.task_id].done,true);assert.equal(saved.tasks[unknown.task_id].done,true);
+  const count=f.acks.length;f.setTasks([known,unknown]);await f.run();assert.equal(f.acks.length,count);assert.equal(f.logs.length,2);
+});
+test('loop apply and recover exceptions preserve durable fallback receipts and replay without re-execution',async t=>{
+  const f=loopFixture(t);
+  const apply={...f.base,task_id:'task_'+'a'.repeat(32),kind:'dev_apply_upgrade',original_task_id:'task_preflight',
+    report_id:'r4_fixture',plan_sha256:'b'.repeat(64),execution_id:'exec_'+'c'.repeat(32)};
+  const recover={...apply,task_id:'task_'+'d'.repeat(32),kind:'dev_recover_upgrade',original_task_id:apply.task_id};
+  const operation=task=>path.join(f.dir,'dev-operation-'+task.task_id+'.json');
+  const identityFields={runner_id:f.state.runner_id,installation_epoch:f.state.installation_epoch};
+  const original={identity:identityFields,task:apply,phase:'source_partial',seal:{file_count:1}};
+  const attempt={identity:identityFields,task:recover,phase:'recovery_started'};
+  fs.writeFileSync(operation(apply),JSON.stringify(original),{mode:0o600});
+  fs.writeFileSync(operation(recover),JSON.stringify(attempt),{mode:0o600});
+  f.setTasks([apply,recover]);f.interruptLastAck();
+  await assert.rejects(f.run(),/synthetic transport interruption/);
+  const expected=(task,phase,recovery_available)=>({task_id:task.task_id,outcome:'dev_source_complete',phase,
+    plan_sha256:task.plan_sha256,execution_id:task.execution_id,recovery_available,runtime_verified:false});
+  const first=readL0(f.dir,f.state);
+  assert.deepEqual(first.tasks[apply.task_id].payload,expected(apply,'source_partial',true));
+  assert.deepEqual(first.tasks[recover.task_id].payload,expected(recover,'outcome_unknown',false));
+  assert.equal(first.tasks[apply.task_id].done,true);assert.equal(first.tasks[recover.task_id].done,false);
+  assert.deepEqual(f.logs.map(line=>JSON.parse(line)),[apply,recover].map(task=>({task_id:task.task_id,kind:task.kind,code:'DEV_LOCAL_TASK_DENIED',mappedReason:'MUTATION_FALLBACK'})));
+  const failedAck=f.acks.at(-1),count=f.acks.length;
+  await f.run();
+  assert.equal(f.acks.length,count+1);
+  assert.equal(f.acks.at(-1).request_id,failedAck.request_id);assert.deepEqual(f.acks.at(-1).payload,failedAck.payload);
+  const replayed=readL0(f.dir,f.state);
+  assert.equal(replayed.tasks[recover.task_id].done,true);
+  assert.deepEqual(replayed.tasks[recover.task_id].payload,first.tasks[recover.task_id].payload);
+  assert.equal(f.logs.length,2);
+  assert.deepEqual(JSON.parse(fs.readFileSync(operation(apply),'utf8')),original);
+  assert.deepEqual(JSON.parse(fs.readFileSync(operation(recover),'utf8')),attempt);
 });

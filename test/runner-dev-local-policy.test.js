@@ -8,14 +8,14 @@ import {qualifyDevLocal} from '../lib/runner/dev-local-policy.js';
 import {heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
 import {valid} from '../lib/runner/wire.js';
 
-function fixture(fn,{slug='fixture-app',environment='local-development'}={}){
+function fixture(fn,{slug='fixture-app',registry={resources:{databases:[],local_listeners:[{environment:'local-development'}],containers:[],optional_services:[],external_services:[]}}}={}){
   const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-dev-policy-'));
   const git=args=>{const r=spawnSync('/usr/bin/git',args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null'}});assert.equal(r.status,0,'fixture git');return r.stdout.trim();};
   try{
     fs.mkdirSync(path.join(root,'.peanut'));fs.mkdirSync(path.join(root,'resources'));
     fs.writeFileSync(path.join(root,'.peanut/application-manifest.json'),JSON.stringify({application:{slug,version:'1.0.0'},edition:{name:'multi-tenant'},template:{version:'5.1.41'}}));
-    fs.writeFileSync(path.join(root,'resources/project-resources.json'),JSON.stringify({resources:{databases:[],local_listeners:[{environment}],containers:[],optional_services:[],external_services:[]}}));
-    git(['init','-b','dev']);git(['add','.peanut/application-manifest.json','resources/project-resources.json']);git(['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
+    if(registry!==null)fs.writeFileSync(path.join(root,'resources/project-resources.json'),JSON.stringify(registry));
+    git(['init','-b','dev']);git(['add','.']);git(['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
     const scope={...localScope(root,'fixture'),dev_local:true};
     const record=discover([scope],[scope.scope_id])[0],binding={revision:1,root_id:record.candidate.root_id};
     const task={task_id:'task_fixture',kind:'dev_preflight',binding_id:'binding_'+'a'.repeat(32),binding_revision:1,root_id:binding.root_id,observe_only:false,environment:'development',channel:'stable',ref:'v5.1.43',source_head:git(['rev-parse','HEAD']),expires_at:Math.floor(Date.now()/1000)+420};
@@ -35,10 +35,16 @@ test('dev-local preflight qualifies only explicitly admitted clean development r
   fs.writeFileSync(path.join(x.root,'uncommitted.txt'),'fixture');
   assert.throws(()=>qualifyDevLocal(x),/DEV_LOCAL_DIRTY/);
 }));
-test('dev-local denies delivery center and production-marked resource',()=>{
+test('dev-local denies delivery center',()=>{
   fixture(x=>assert.throws(()=>qualifyDevLocal(x),/DEV_LOCAL_TARGET_DENIED/),{slug:'peanut-application-delivery-center'});
-  fixture(x=>assert.throws(()=>qualifyDevLocal(x),/DEV_LOCAL_ENVIRONMENT_DENIED/),{environment:'production'});
 });
+test('dev-local qualification is independent of mixed resource inventory environments and status',()=>fixture(x=>{
+  assert.deepEqual(qualifyDevLocal(x),{qualified:true,application_slug:'fixture-app',git_dirty:false});
+},{registry:{resources:{databases:[{environments:['upgrade-recovery-test']}],local_listeners:[{environment:'documentation-preview'}],containers:[],optional_services:[{environment:'production',status:'retired'}],external_services:[]}}}));
+test('dev-local qualification does not require a resource inventory',()=>fixture(x=>{
+  assert.equal(fs.existsSync(path.join(x.root,'resources/project-resources.json')),false);
+  assert.deepEqual(qualifyDevLocal(x),{qualified:true,application_slug:'fixture-app',git_dirty:false});
+},{registry:null}));
 test('signed preflight protocol exposes only fixed intent and explicit local consent',()=>fixture(x=>{
   const off=heartbeatPayload({scopes:x.scopes},'0.3.13');
   assert.deepEqual(off.capabilities,['discover','collect']);assert.equal(off.scopes[0].dev_local,undefined);
