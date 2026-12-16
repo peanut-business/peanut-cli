@@ -1,4 +1,13 @@
-# Peanut development Runner R0 contract · 2.1-r0.3
+# Peanut development Runner R0 contract · 2.1-r0.4
+
+Revision r0.4 adds development source apply/recovery tasks. A separate local
+`--dev-local-write` opt-in (in addition to `--dev-local`) is required. Apply
+binds an exact completed conflict-free preflight task and native plan digest;
+recovery binds the original apply task and its durable native recovery proof.
+Tasks and receipts are scoped to the current installation and binding revision.
+Unknown outcomes freeze further source writes. A native source receipt does not
+prove dependency, database or runtime adoption. R5 remains unchanged. Deploy the
+accepting center and its task-kind widening migration before enabling the CLI.
 
 Revision r0.3 adds the opt-in development preflight task. It uses the existing
 signed poll and acknowledgement protocol, and records the existing R4 report
@@ -144,8 +153,8 @@ observe_only. Device capabilities are not permission grants.
 
 POST refresh uses expected_revision and request_id, 202 with original task_id.
 Merge duplicate pending refreshes of same binding/revision; keep tenant object
-authorization and origin audit. Device poll returns discover/refresh tasks
-and the explicitly opted-in r0.3 preflight task with a fixed stable ref and
+authorization and origin audit. Device poll returns discover/refresh tasks,
+explicitly opted-in development source tasks, and the preflight task with a fixed stable ref and
 source HEAD. All tasks have bounded expiration and scope references.
 Claim/ack accepted is not success. Discovery success is discovery_complete ack
 with scoped candidates; refresh success only by authenticated observation tied
