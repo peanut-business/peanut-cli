@@ -1,4 +1,11 @@
-# Peanut development Runner R0 contract · 2.1-r0.1
+# Peanut development Runner R0 contract · 2.1-r0.2
+
+Revision r0.2 adds optional `git.dirty_file_count`: the number of changed
+paths reported by the admitted native Git probe, including individual
+untracked paths. It excludes ignored files and submodule-internal changes,
+and is null if unverified. Omitted counts from older runners remain valid.
+Deploy the accepting center before enabling new observations from the CLI.
+The field conveys no filesystem paths and grants no maintenance authority.
 
 Status: frozen interface and offline conformance fixtures, not a deployed endpoint.
 Protocol: peanut-development/runner/v1. Single CLI package; no PSM, AI, WebCodex,
