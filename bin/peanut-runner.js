@@ -10,13 +10,13 @@ import {send,fail} from '../lib/runner/wire.js';
 import {pairingInput} from '../lib/runner/pairing-input.js';
 import {profileDir,ensureDir,load,save,pending,publicState} from '../lib/runner/state.js';
 import {localScope,developmentWorkspace} from '../lib/runner/l0.js';
-import {nativeGitReview} from '../lib/runner/l0-git.js';
+import {nativeGitReview,nativeGitDiff} from '../lib/runner/l0-git.js';
 import {pruneDetachedCandidates,readL0,writeL0} from '../lib/runner/l0-state.js';
 import {cycle,heartbeatPayload} from '../lib/runner/l0-loop.js';
 import {r4Command,r5LocalReadiness,reconcileUnstarted} from '../lib/runner/r4.js';
 
 const args=process.argv.slice(2),command=args.shift()??'help',opts={};
-for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--instances-stdin','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths','--task','--execution-id','--check'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--instances-stdin','--check'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
+for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--instances-stdin','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths','--task','--execution-id','--check','--path','--review-sha256','--git-delivery','--git-origin'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--instances-stdin','--check','--git-delivery'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
 const profile=opts['--profile']??'default',dir=profileDir(profile),socket=path.join(dir,'runner.sock');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const version=pkg.version;
@@ -60,12 +60,12 @@ async function heartbeat(v){
   return send(v,'heartbeat',heartbeatPayload(readL0(dir,v),version,[],running?.dev_local===true,running?.dev_local_write===true));
 }
 async function main(){
-  if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. Git: git-review --binding ID (local-only reviewed file metadata and snapshot digest). R5: write-readiness --binding ID. No apply command.');return;}
+  if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL [--dev-local [--git-delivery [--git-origin OWNER/REPO]]] | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. Git: git-review --binding ID (local-only reviewed file metadata and snapshot digest). R5: write-readiness --binding ID. No apply command.');return;}
   if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness','reconcile-unstarted','git-review'].includes(command))fail('COMMAND_UNSUPPORTED');
   if(process.platform!=='win32'&&Buffer.byteLength(socket)>103)fail('RUNNER_SOCKET_PATH_TOO_LONG');
-  const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground','--dev-local','--dev-local-write'],'scope-add':['--profile','--root','--label','--dev-local'],'scope-remove':['--profile','--scope-id']};
+  const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground','--dev-local','--dev-local-write'],'scope-add':['--profile','--root','--label','--dev-local','--git-delivery','--git-origin'],'scope-remove':['--profile','--scope-id']};
   accepted['reconcile-unstarted']=['--profile','--binding','--task','--execution-id','--confirm-plan-sha256','--check'];
-  accepted['git-review']=['--profile','--binding'];
+  accepted['git-review']=['--profile','--binding','--path','--review-sha256'];
   if(Object.keys(opts).some(k=>!(accepted[command]??['--profile']).includes(k)))fail('ARGUMENT_INVALID');
   if(command==='git-review'){
     // Local terminal only, not a remote task or automatic report. The
@@ -75,6 +75,10 @@ async function main(){
     const record=local.candidates.find(x=>x.candidate.root_id===binding?.root_id);
     if(!binding||!record)fail('DEV_LOCAL_BINDING_MISMATCH');
     const {root}=developmentWorkspace(record,local.scopes);
+    if(opts['--path']!==undefined||opts['--review-sha256']!==undefined){
+      if(!opts['--path']||!opts['--review-sha256'])fail('ARGUMENT_INVALID');
+      out({scope:'local-review-only',binding_id:opts['--binding'],binding_revision:binding.revision,...nativeGitDiff(root,{path:opts['--path'],review_sha256:opts['--review-sha256']})});return;
+    }
     out({scope:'local-review-only',binding_id:opts['--binding'],binding_revision:binding.revision,...nativeGitReview(root)});return;
   }
   if(command==='reconcile-unstarted'){
@@ -100,6 +104,10 @@ async function main(){
       if(!opts['--root']||!opts['--label'])fail('ARGUMENT_INVALID');
       const scope=localScope(opts['--root'],opts['--label']);
       if(opts['--dev-local']===true)scope.dev_local=true;
+      if(opts['--git-delivery']===true){
+        if(scope.dev_local!==true||opts['--git-origin']!==undefined&&!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(opts['--git-origin']))fail('ARGUMENT_INVALID');
+        scope.git_delivery=true;if(opts['--git-origin'])scope.git_origin=opts['--git-origin'];
+      }else if(opts['--git-origin']!==undefined)fail('ARGUMENT_INVALID');
       const existing=l0.scopes.findIndex(x=>x.scope_id===scope.scope_id);
       if(existing<0){if(l0.scopes.length>=32)fail('SCOPE_LIMIT');l0.scopes.push(scope);}else l0.scopes[existing]=scope;
       writeL0(dir,l0);
@@ -109,7 +117,7 @@ async function main(){
       pruneDetachedCandidates(l0);
       writeL0(dir,l0);
     }
-    out({scopes:l0.scopes.map(({scope_id,label,dev_local})=>({scope_id,label,dev_local:dev_local===true}))});return;
+    out({scopes:l0.scopes.map(({scope_id,label,dev_local,git_delivery})=>({scope_id,label,dev_local:dev_local===true,git_delivery:git_delivery===true}))});return;
   }
   if(command==='login'){
     if(opts['--foreground'])fail('ARGUMENT_INVALID');

@@ -85,6 +85,11 @@ test('explicit Git review uses a closed read-only signed task and metadata recei
   const report={head:x.task.source_head,review_sha256:'a'.repeat(64),changes:[{path:'src/example.ts',index_status:' ',worktree_status:'M'}]};
   assert.ok(valid('task',t));
   assert.ok(valid('task_ack',{task_id,outcome:'git_review_complete',review:report}));
+  const selection={original_task_id:'task_fixture',review_sha256:report.review_sha256,path:'src/example.ts',confirm:true};
+  assert.ok(valid('task',{...t,diff_selection:selection}));
+  assert.equal(valid('task',{...t,diff_selection:{...selection,confirm:false}}),false);
+  assert.ok(valid('task_ack',{task_id,outcome:'git_review_complete',review:report,diff:{path:selection.path,staged:'',worktree:'+new'}}));
+  assert.equal(valid('task_ack',{task_id,outcome:'git_review_complete',review:report,diff:{path:selection.path,staged:'',worktree:'x'.repeat(16385)}}),false);
   assert.ok(valid('task_ack_result',{task_id,state:'git_review_complete'}));
   assert.ok(heartbeatPayload({scopes:x.scopes},'0.3.16',[],true).capabilities.includes('dev_git_review'));
   assert.ok(!heartbeatPayload({scopes:x.scopes},'0.3.16').capabilities.includes('dev_git_review'));
@@ -92,3 +97,14 @@ test('explicit Git review uses a closed read-only signed task and metadata recei
   assert.equal(valid('task_ack',{task_id,outcome:'git_review_complete',review:{...report,changes:[{...report.changes[0],patch:'private source'}]}}),false);
   assert.equal(valid('task_ack',{task_id,outcome:'git_review_complete',review:{...report,index_sha256:'b'.repeat(64)}}),false);
 }));
+
+test('Git delivery wire requires local consent, fixed intent and immutable heads',()=>{
+  const scopes=[{scope_id:'fixture-scope',label:'fixture',dev_local:true,git_delivery:true,git_origin:'owner/repo'}];
+  const h=heartbeatPayload({scopes},'0.3.17',[],true,false);
+  assert.ok(valid('heartbeat',h));assert.ok(h.capabilities.includes('dev_git_delivery'));assert.ok(!h.capabilities.includes('dev_apply_upgrade'));
+  assert.equal(h.scopes[0].git_origin,undefined);
+  const task={task_id:'task_fixture',kind:'dev_git_delivery',binding_id:'binding_fixture',binding_revision:1,root_id:'root_fixture',expires_at:Math.floor(Date.now()/1000)+420,observe_only:false,environment:'development',intent:{action:'push',head:'a'.repeat(40),remote_head:'b'.repeat(40),original_task_id:'task_fetch',confirm:true}};
+  assert.ok(valid('task',task));
+  for(const change of [{confirm:false},{action:'force-push'},{remote_head:'refs/heads/main'},{remote:'git@evil.test:repo'},{force:true}])assert.equal(valid('task',{...task,intent:{...task.intent,...change}}),false);
+  assert.ok(valid('task_ack',{task_id:task.task_id,outcome:'git_delivery_complete',git_delivery:{action:'push',phase:'pushed',source_head:task.intent.head,head:task.intent.head,remote_head:task.intent.head,ahead:0,behind:0}}));
+});
