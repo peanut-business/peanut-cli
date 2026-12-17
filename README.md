@@ -4,7 +4,10 @@ Peanut CLI 是独立版本的 `peanut` 命令行工具，负责 Peanut 应用模
 
 ## Peanut Runner（R2 开发入口）
 
-同一 CLI 包提供独立 `peanut-runner`，不依赖 PSM、WebCodex、AI 或中心源码。
+同一 CLI 包提供独立 `peanut-runner`，默认不依赖 PSM、WebCodex、AI 或中心源码。
+macOS 已登记开发应用可选复用本机 Peanut Service Manager 的原生 MCP STDIO：
+`peanut-runner psm-services --binding ID --profile dev` 检查真实服务与监听身份，
+显式追加 `--restart` 才按同一工作区的原生停止/启动入口恢复原运行集合。只允许本机已授权开发绑定，不下发命令或路径，不控制其他工作区，不强杀服务。普通检查和源升级保持原协议；维护执行器在原生操作失败时保留停机现场，不能替代备份恢复或签名升级任务。
 当前设备、发现与刷新均为 L0；中心 API 由真实租户授权，设备独立 HTTPS/Ed25519。
 本地状态存用户专用目录 `~/.peanut/runner/<profile>/`，不落被管项目。源码 dev
 尚未公开发行；完整 R2 正向 HTTPS 发现/绑定/刷新验收以交付中心回执为准。
