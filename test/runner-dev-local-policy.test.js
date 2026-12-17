@@ -7,6 +7,8 @@ import {localScope,discover} from '../lib/runner/l0.js';
 import {qualifyDevLocal} from '../lib/runner/dev-local-policy.js';
 import {heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
 import {valid} from '../lib/runner/wire.js';
+import {reconcileGitDelivery} from '../lib/runner/r4.js';
+import {writeL0} from '../lib/runner/l0-state.js';
 
 function fixture(fn,{slug='fixture-app',registry={resources:{databases:[],local_listeners:[{environment:'local-development'}],containers:[],optional_services:[],external_services:[]}}}={}){
   const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-dev-policy-'));
@@ -107,4 +109,39 @@ test('Git delivery wire requires local consent, fixed intent and immutable heads
   assert.ok(valid('task',task));
   for(const change of [{confirm:false},{action:'force-push'},{remote_head:'refs/heads/main'},{remote:'git@evil.test:repo'},{force:true}])assert.equal(valid('task',{...task,intent:{...task.intent,...change}}),false);
   assert.ok(valid('task_ack',{task_id:task.task_id,outcome:'git_delivery_complete',git_delivery:{action:'push',phase:'pushed',source_head:task.intent.head,head:task.intent.head,remote_head:task.intent.head,ahead:0,behind:0}}));
+});
+test('Git reconciliation confirms clean dev state without replay, preserving lock until receipt',async()=>{
+  const dir=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-git-reconcile-')),root=path.join(dir,'app'),profile=path.join(dir,'profile');
+  fs.mkdirSync(root);fs.mkdirSync(profile,{mode:0o700});
+  const git=args=>{const r=spawnSync('/usr/bin/git',args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null'}});assert.equal(r.status,0);return r.stdout.trim();};
+  try{
+    fs.mkdirSync(path.join(root,'.peanut/upgrades'),{recursive:true});
+    fs.writeFileSync(path.join(root,'.gitignore'),'.peanut/upgrades/\n');
+    fs.writeFileSync(path.join(root,'.peanut/application-manifest.json'),JSON.stringify({application:{slug:'fixture-app',version:'1.0.0'},edition:{name:'multi-tenant'},template:{version:'5.1.41'}}));
+    git(['init','-b','dev']);git(['add','.']);git(['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
+    const scope={...localScope(root,'fixture'),dev_local:true,git_delivery:true},record=discover([scope],[scope.scope_id])[0];
+    const state={state:'active',runner_id:'runner_'+'a'.repeat(32),installation_epoch:1},id='task_'+'b'.repeat(32),bindingId='binding_'+'c'.repeat(32),head=git(['rev-parse','HEAD']);
+    const identity={kind:'dev_git_delivery',task_id:id,runner_id:state.runner_id,installation_epoch:1,root_id:record.candidate.root_id,binding_id:bindingId,binding_revision:1,source_head:head,action:'push'};
+    const lock=path.join(root,'.peanut/upgrades/dev-local-active.json'),op=path.join(profile,'dev-operation-'+id+'.json');
+    fs.writeFileSync(lock,JSON.stringify(identity),{mode:0o600});
+    fs.writeFileSync(op,JSON.stringify({identity,phase:'outcome_unknown',result:{action:'push',phase:'outcome_unknown',source_head:head,code:'DEV_GIT_PUSH_UNVERIFIED'}}),{mode:0o600});
+    writeL0(profile,{runner_id:state.runner_id,installation_epoch:1,scopes:[scope],candidates:[record],bindings:{[bindingId]:{root_id:record.candidate.root_id,revision:1}},counters:{},tasks:{}});
+    const opts={'--task':id,'--binding':bindingId};
+    const noSend=()=>{throw Error('must not send');};
+    assert.equal((await reconcileGitDelivery({...opts,'--check':true},profile,state,noSend)).head,head);
+    await assert.rejects(()=>reconcileGitDelivery({...opts,'--confirm-head':'0'.repeat(40)},profile,state,noSend),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
+    fs.writeFileSync(path.join(root,'uncommitted.txt'),'dirty');
+    await assert.rejects(()=>reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,noSend),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
+    fs.unlinkSync(path.join(root,'uncommitted.txt'));
+    let request;
+    await assert.rejects(()=>reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,async(_s,_r,_p,req)=>{request=req;throw Error('connection failed');}),/connection failed/);
+    assert.ok(fs.existsSync(lock));
+    const result=await reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,async(_s,route,p,req)=>{
+      assert.equal(req,request);assert.equal(route,'task-ack');assert.equal(p.git_delivery.phase,'locally_reconciled');assert.equal(p.git_delivery.remote_head,undefined);
+      assert.ok(valid('task_ack',p));return {task_id:id,state:'git_delivery_complete'};
+    });
+    assert.equal(result.phase,'locally_reconciled');assert.equal(fs.existsSync(lock),false);
+    assert.equal(JSON.parse(fs.readFileSync(op)).original_result.phase,'outcome_unknown');
+    assert.equal(git(['rev-parse','HEAD']),head);
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

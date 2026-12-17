@@ -278,7 +278,8 @@
             "pushed",
             "blocked_no_change",
             "staged_pending",
-            "outcome_unknown"
+            "outcome_unknown",
+            "locally_reconciled"
           ]
         },
         "source_head": {
