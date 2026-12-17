@@ -528,6 +528,7 @@
       "type": "object",
       "properties": {
         "execution_batches": {"type": "boolean"},
+        "dev_source_blocker": {"enum": ["protected_recovery_required", "recovery_path_denied", "plan_mismatch"]},
         "status": {
           "enum": [
             "not_run",

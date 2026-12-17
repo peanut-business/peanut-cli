@@ -4,10 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash,sign} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {auditRoot,auditCore,assertUnchanged,checkIgnored,safeRelative} from '../lib/runner/r4.js';
+import {auditRoot,auditCore,assertUnchanged,checkIgnored,safeRelative,devSourceBlocker} from '../lib/runner/r4.js';
 import {identity,canonical,verifySignature,valid,keyId} from '../lib/runner/wire.js';
 import {validR4,r4Request,acceptR4} from '../lib/runner/r4-wire.js';
 const sha=b=>createHash('sha256').update(b).digest('hex');
+test('source preflight exposes only bounded recovery blocker codes without protected paths',()=>{
+ const before={manifest:{files:[]}};
+ assert.equal(devSourceBlocker({actions:[{path:'app/a.php'}]},before),null);
+ assert.equal(devSourceBlocker({identity:{application_config:{'server/config/local/peanut.php':{present:true}}},actions:[]},before),'protected_recovery_required');
+ assert.equal(devSourceBlocker({actions:[{path:'.env'}]},before),'recovery_path_denied');
+ assert.equal(devSourceBlocker({actions:[{path:'app/a.php',conflict:true}]},before),'plan_mismatch');
+});
 function fixture(f){
  const root=fs.realpathSync(fs.mkdtempSync(path.join(process.cwd(),'.local/tmp/r4-test-')));
  try {return f(root);}finally{fs.rmSync(root,{recursive:true,force:true});}
