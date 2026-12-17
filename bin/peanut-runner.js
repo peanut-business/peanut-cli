@@ -13,7 +13,7 @@ import {localScope,developmentWorkspace} from '../lib/runner/l0.js';
 import {nativeGitReview,nativeGitDiff} from '../lib/runner/l0-git.js';
 import {pruneDetachedCandidates,readL0,writeL0} from '../lib/runner/l0-state.js';
 import {cycle,heartbeatPayload} from '../lib/runner/l0-loop.js';
-import {r4Command,r5LocalReadiness,reconcileUnstarted,reconcileGitDelivery,psmLocalServices} from '../lib/runner/r4.js';
+import {r4Command,r5LocalReadiness,reconcileUnstarted,reconcileGitDelivery,reconcilePreparedAdoption,psmLocalServices} from '../lib/runner/r4.js';
 
 const args=process.argv.slice(2),command=args.shift()??'help',opts={};
 for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--instances-stdin','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths','--task','--execution-id','--check','--path','--review-sha256','--git-delivery','--git-origin','--confirm-head','--restart','--backup-dir','--database-resource'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--instances-stdin','--check','--git-delivery','--restart'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
@@ -61,12 +61,13 @@ async function heartbeat(v){
 }
 async function main(){
   if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL [--dev-local [--git-delivery [--git-origin OWNER/REPO]] [--backup-dir PATH --database-resource ID]] | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. Git: git-review --binding ID (local-only reviewed file metadata and snapshot digest). Local PSM: psm-services --binding ID [--restart | --backup-dir PATH --database-resource ID]. R5: write-readiness --binding ID. No apply command.');return;}
-  if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness','reconcile-unstarted','git-review','git-reconcile','psm-services'].includes(command))fail('COMMAND_UNSUPPORTED');
+  if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness','reconcile-unstarted','git-review','git-reconcile','adoption-reconcile','psm-services'].includes(command))fail('COMMAND_UNSUPPORTED');
   if(process.platform!=='win32'&&Buffer.byteLength(socket)>103)fail('RUNNER_SOCKET_PATH_TOO_LONG');
   const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground','--dev-local','--dev-local-write'],'scope-add':['--profile','--root','--label','--dev-local','--git-delivery','--git-origin','--backup-dir','--database-resource'],'scope-remove':['--profile','--scope-id']};
   accepted['reconcile-unstarted']=['--profile','--binding','--task','--execution-id','--confirm-plan-sha256','--check'];
   accepted['git-review']=['--profile','--binding','--path','--review-sha256'];
   accepted['git-reconcile']=['--profile','--binding','--task','--check','--confirm-head'];
+  accepted['adoption-reconcile']=['--profile','--binding','--task','--check','--confirm-plan-sha256'];
   accepted['psm-services']=['--profile','--binding','--restart','--backup-dir','--database-resource'];
   if(Object.keys(opts).some(k=>!(accepted[command]??['--profile']).includes(k)))fail('ARGUMENT_INVALID');
   if(command==='psm-services'){
@@ -92,6 +93,12 @@ async function main(){
       out({scope:'local-review-only',binding_id:opts['--binding'],binding_revision:binding.revision,...nativeGitDiff(root,{path:opts['--path'],review_sha256:opts['--review-sha256']})});return;
     }
     out({scope:'local-review-only',binding_id:opts['--binding'],binding_revision:binding.revision,...nativeGitReview(root)});return;
+  }
+  if(command==='adoption-reconcile'){
+    if(fs.existsSync(socket))fail('RUNNER_ALREADY_RUNNING');
+    if((opts['--check']===true)===Boolean(opts['--confirm-plan-sha256']))fail('ARGUMENT_INVALID');
+    const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
+    out(await reconcilePreparedAdoption(opts,dir,v));return;
   }
   if(command==='git-reconcile'){
     if(fs.existsSync(socket))fail('RUNNER_ALREADY_RUNNING');

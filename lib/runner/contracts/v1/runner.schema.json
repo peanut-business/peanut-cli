@@ -4065,6 +4065,7 @@
     "prepared_adoption_result": {
       "type": "object",
       "properties": {
+        "reconciliation": {"const": true},
         "phase": {
           "enum": [
             "adopted",

@@ -16,3 +16,30 @@ test('prepared adoption local configuration is never sent to center',()=>{
  assert.equal(JSON.stringify(b).includes('/secret/local'),false);
  assert.equal(JSON.stringify(b).includes('database_resource'),false);
 });
+
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {createHash} from 'node:crypto';
+import {verifyDevelopmentBackup} from '../lib/runner/development-backup.js';
+test('recovery refuses modified, missing or linked backup artifacts',()=>{
+ const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'peanut-backup-test-')));
+ const dir=path.join(root,'paired-fixture');fs.mkdirSync(dir,{mode:0o700});
+ const sha=x=>createHash('sha256').update(x).digest('hex');
+ const artifacts={};
+ try{
+  for(const n of ['database.sql','instance-files.tar.gz','source.tar.gz']){
+   fs.writeFileSync(path.join(dir,n),n,{mode:0o600});
+   artifacts[n]={bytes:Buffer.byteLength(n),mode:0o600,sha256:sha(n)};
+  }
+  const receipt=JSON.stringify({status:'snapshot_verified',source_head:'a'.repeat(40),database:{tables:1},artifacts});
+  fs.writeFileSync(path.join(dir,'receipt.json'),receipt,{mode:0o600});
+  const backup={output:dir,receipt_sha256:sha(receipt),source_head:'a'.repeat(40),tables:1,artifacts};
+  assert.equal(verifyDevelopmentBackup(backup,root).status,'snapshot_verified');
+  const db=path.join(dir,'database.sql');
+  fs.writeFileSync(db,'tampered');assert.throws(()=>verifyDevelopmentBackup(backup,root),/DEVELOPMENT_BACKUP_FAILED/);
+  fs.unlinkSync(db);assert.throws(()=>verifyDevelopmentBackup(backup,root));
+  fs.symlinkSync(path.join(dir,'source.tar.gz'),db);
+  assert.throws(()=>verifyDevelopmentBackup(backup,root),/DEVELOPMENT_BACKUP_FAILED/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

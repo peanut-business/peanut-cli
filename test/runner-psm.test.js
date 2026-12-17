@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import {selectPsmServices,psmRestart,psmMaintenance} from '../lib/runner/psm.js';
+import {selectPsmServices,psmRestart,psmMaintenance,psmRestoreOriginal} from '../lib/runner/psm.js';
 
 const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 async function fixture(fn){
@@ -77,4 +77,32 @@ test('native maintenance failure keeps the original target stopped for recovery'
   assert.ok([f.php,f.web,f.collab].every(x=>f.states.get(x.id)==='exited'));
   assert.equal(f.states.get(f.unrelated.id),'running');
   assert.ok(f.actions.every(x=>x[0]==='service_stop'));
+}));
+test('recovery starts only the originally running set after a verified native operation',()=>fixture(async f=>{
+  let before;
+  const result=await psmMaintenance(f.call,f.root,f.registry,async()=>{throw Error('fixture failure');},{
+    probe:f.probe,wait:async()=>{},onStage:(phase,publicRows,localRows)=>{if(phase==='prepared')before=localRows;}
+  });
+  assert.equal(result.status,'maintenance_required');
+  const count=f.actions.length;
+  const ready=await psmRestoreOriginal(f.call,f.root,f.registry,before,{probe:f.probe,checkOnly:true});
+  assert.equal(ready.status,'restore_ready');assert.equal(f.actions.length,count);
+  const restored=await psmRestoreOriginal(f.call,f.root,f.registry,before,{probe:f.probe,wait:async()=>{}});
+  assert.equal(restored.status,'restored');
+  assert.deepEqual(f.actions.slice(count),[['service_start',f.php.id],['service_start',f.web.id]]);
+  assert.equal(f.states.get(f.collab.id),'exited');assert.equal(f.states.get(f.unrelated.id),'running');
+  await psmRestoreOriginal(f.call,f.root,f.registry,before,{probe:f.probe,wait:async()=>{}});
+  assert.equal(f.actions.length,count+2);
+}));
+test('recovery refuses changed PSM targets and originally stopped service now running',()=>fixture(async f=>{
+  let before;
+  await psmMaintenance(f.call,f.root,f.registry,async()=>{throw Error('fixture failure');},{
+    probe:f.probe,wait:async()=>{},onStage:(phase,publicRows,localRows)=>{if(phase==='prepared')before=localRows;}
+  });
+  const count=f.actions.length;
+  f.states.set(f.collab.id,'running');
+  await assert.rejects(psmRestoreOriginal(f.call,f.root,f.registry,before,{probe:f.probe,wait:async()=>{}}),/PSM_TARGET_CHANGED/);
+  f.states.set(f.collab.id,'exited');f.php.arguments=['changed'];
+  await assert.rejects(psmRestoreOriginal(f.call,f.root,f.registry,before,{probe:f.probe,wait:async()=>{}}),/PSM_TARGET_CHANGED/);
+  assert.equal(f.actions.length,count);
 }));
