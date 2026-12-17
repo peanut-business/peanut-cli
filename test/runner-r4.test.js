@@ -97,6 +97,11 @@ test('instance summaries are limited to current binding, revision bytes and safe
  const read=(data)=>readInstanceEvidence(Readable.from([Buffer.from(JSON.stringify(data))]),{...header,observed_at:100});
  const input={...header,instances:[item]};
  assert.deepEqual(await read(input),[item]);
+ const adoption={status:'unchanged',change_count:0,plan_sha256:sha('adoption'),reason:'none'};
+ const prepared={...item,development_adoption:adoption};
+ assert.deepEqual(await read({...input,instances:[prepared]}),[prepared]);
+ for(const patch of [{status:'review_required'},{plan_sha256:null},{path:'private'},{status:'blocked',reason:'local_maintenance_required'}])
+   await assert.rejects(read({...input,instances:[{...item,development_adoption:{...adoption,...patch}}]}),/R4_INSTANCE_INPUT_INVALID/);
  for(const patch of [{binding_id:'other'},{manifest_sha256:sha('old')},{module_lock_sha256:null},{instances:[]},{instances:[item,item]},{instances:[{...item,observed_at:101}]},{instances:[{...item,secret:'forbidden'}]},{instances:[{...item,tables:{...delta,matched:-1}}]}])
   await assert.rejects(read({...input,...patch}),/R4_INSTANCE_INPUT_INVALID/);
  await assert.rejects(read('x'.repeat(524289)),/R4_INSTANCE_INPUT_TOO_LARGE/);
