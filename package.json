@@ -1,6 +1,6 @@
 {
   "name": "@peanut-admin/cli",
-  "version": "0.3.17-rc.1",
+  "version": "0.3.17-rc.2",
   "description": "Independent developer CLI and tooling for Peanut products.",
   "license": "Apache-2.0",
   "type": "module",

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import net from 'node:net';
-import {nativeGitFacts,nativeGitReview} from '../lib/runner/l0-git.js';
+import {nativeGitFacts,nativeGitReview,nativeGitCommit} from '../lib/runner/l0-git.js';
 import {localScope,discover,collect} from '../lib/runner/l0.js';
 
 const git='/usr/bin/git';
@@ -120,11 +120,68 @@ test('explicit local review binds staged, unstaged and untracked bytes without u
   fs.writeFileSync(path.join(root,'.env'),'fixture-secret');
   assert.throws(()=>nativeGitReview(root),/DEV_GIT_REVIEW_UNAVAILABLE/);
   fs.unlinkSync(path.join(root,'.env'));
+  fs.mkdirSync(path.join(root,'server/config/local'),{recursive:true});fs.writeFileSync(path.join(root,'server/config/local/peanut.php'),'fixture private configuration');
+  assert.throws(()=>nativeGitReview(root),/DEV_GIT_REVIEW_UNAVAILABLE/);
+  fs.unlinkSync(path.join(root,'server/config/local/peanut.php'));
   fs.symlinkSync('/etc/hosts',path.join(root,'link.txt'));
   assert.throws(()=>nativeGitReview(root),/DEV_GIT_REVIEW_UNAVAILABLE/);
   fs.unlinkSync(path.join(root,'link.txt'));
   gitRun(root,['config','filter.unsafe.clean','touch SHOULD_NOT_RUN']);
   assert.throws(()=>nativeGitReview(root),/DEV_GIT_REVIEW_UNAVAILABLE/);
   assert.equal(fs.existsSync(path.join(root,'SHOULD_NOT_RUN')),false);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('native selected commit requires exact review, preserves unrelated work and refuses hooks',()=>{
+ const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-git-save-'));
+ try{
+  gitRun(root,['init','-b','dev']);
+  gitRun(root,['config','user.name','Fixture']);gitRun(root,['config','user.email','fixture@example.test']);
+  for(const n of ['keep.txt','change.txt','remove.txt'])fs.writeFileSync(path.join(root,n),'base\n');
+  gitRun(root,['add','keep.txt','change.txt','remove.txt']);gitRun(root,['commit','-m','fixture']);
+  const initial=gitRun(root,['rev-parse','HEAD']);
+  fs.writeFileSync(path.join(root,'keep.txt'),'unrelated work\n');
+  fs.writeFileSync(path.join(root,'change.txt'),'approved change\n');
+  fs.writeFileSync(path.join(root,'new.txt'),'approved new file\n');
+  fs.unlinkSync(path.join(root,'remove.txt'));
+  const paths=['change.txt','new.txt','remove.txt'];
+  const consent=()=>({confirm:true,review_sha256:nativeGitReview(root).review_sha256,paths,message:'Save reviewed changes'});
+  const first=consent();
+  assert.equal(nativeGitCommit(root,{...first,confirm:false}).phase,'blocked_no_change');
+  fs.chmodSync(path.join(root,'new.txt'),0o755);
+  assert.equal(nativeGitCommit(root,first).code,'DEV_GIT_REVIEW_CHANGED');
+  fs.chmodSync(path.join(root,'new.txt'),0o644);
+  fs.writeFileSync(path.join(root,'change.txt'),'changed after review\n');
+  assert.equal(nativeGitCommit(root,first).code,'DEV_GIT_REVIEW_CHANGED');
+  assert.equal(gitRun(root,['rev-parse','HEAD']),initial);
+  gitRun(root,['add','keep.txt']);
+  assert.equal(nativeGitCommit(root,consent()).code,'DEV_GIT_SELECTION_INVALID');
+  gitRun(root,['restore','--staged','keep.txt']);
+  gitRun(root,['add','change.txt']);fs.writeFileSync(path.join(root,'change.txt'),'mixed staging\n');
+  assert.equal(nativeGitCommit(root,consent()).code,'DEV_GIT_SELECTION_INVALID');
+  gitRun(root,['restore','--staged','change.txt']);
+  const hook=path.join(root,'.git/hooks/pre-commit');
+  fs.writeFileSync(hook,'#!/bin/sh\ntouch SHOULD_NOT_RUN\n', {mode:0o700});
+  assert.equal(nativeGitCommit(root,consent()).code,'DEV_GIT_HOOKS_REQUIRE_LOCAL');
+  assert.equal(fs.existsSync(path.join(root,'SHOULD_NOT_RUN')),false);fs.unlinkSync(hook);
+  const saved=nativeGitCommit(root,consent());
+  assert.equal(saved.phase,'committed',JSON.stringify(saved));assert.equal(saved.previous_head,initial);
+  assert.equal(saved.file_count,3);assert.equal(gitRun(root,['rev-parse','HEAD']),saved.head);
+  assert.equal(gitRun(root,['rev-parse','HEAD^{tree}']),saved.tree);
+  assert.deepEqual(gitRun(root,['diff-tree','--no-commit-id','--name-only','-r','HEAD']).split('\n'),['change.txt','new.txt','remove.txt']);
+  assert.equal(gitRun(root,['status','--porcelain']), 'M keep.txt');
+  assert.equal(fs.readFileSync(path.join(root,'keep.txt'),'utf8'),'unrelated work\n');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+test('failed staged check preserves changes rather than automatically resetting',()=>{
+ const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-git-stage-'));
+ try{
+  gitRun(root,['init','-b','dev']);gitRun(root,['config','user.name','Fixture']);gitRun(root,['config','user.email','fixture@example.test']);
+  fs.writeFileSync(path.join(root,'code.txt'),'base\n');gitRun(root,['add','code.txt']);gitRun(root,['commit','-m','fixture']);
+  const head=gitRun(root,['rev-parse','HEAD']);fs.writeFileSync(path.join(root,'code.txt'),'trailing whitespace  \n');
+  const r=nativeGitCommit(root,{confirm:true,review_sha256:nativeGitReview(root).review_sha256,paths:['code.txt'],message:'Fixture check'});
+  assert.equal(r.phase,'staged_pending');assert.equal(r.code,'DEV_GIT_DIFF_CHECK_FAILED');
+  assert.equal(gitRun(root,['rev-parse','HEAD']),head);
+  assert.equal(gitRun(root,['diff','--cached','--name-only']),'code.txt');
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
