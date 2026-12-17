@@ -8,6 +8,7 @@ import {qualifyDevLocal} from '../lib/runner/dev-local-policy.js';
 import {heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
 import {valid} from '../lib/runner/wire.js';
 import {reconcileGitDelivery} from '../lib/runner/r4.js';
+import {nativeGitFacts,nativeGitFastForward} from '../lib/runner/l0-git.js';
 import {writeL0} from '../lib/runner/l0-state.js';
 
 function fixture(fn,{slug='fixture-app',registry={resources:{databases:[],local_listeners:[{environment:'local-development'}],containers:[],optional_services:[],external_services:[]}}}={}){
@@ -24,6 +25,19 @@ function fixture(fn,{slug='fixture-app',registry={resources:{databases:[],local_
     fn({root,enabled:true,task,binding,record,scopes:[scope]});
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 }
+test('native fast-forward merges real commits and refuses divergence or protected paths',()=>fixture(({root})=>{
+  const run=(args)=>{const r=spawnSync('/usr/bin/git',args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null',GIT_AUTHOR_NAME:'Fixture',GIT_AUTHOR_EMAIL:'fixture@example.test',GIT_COMMITTER_NAME:'Fixture',GIT_COMMITTER_EMAIL:'fixture@example.test'}});return r.status===0?r.stdout:null;};
+  const git=args=>{const r=run(args);assert.notEqual(r,null);return r.trim();};
+  const source=git(['rev-parse','HEAD']);
+  git(['checkout','-b','fixture-remote']);fs.writeFileSync(path.join(root,'remote.txt'),'new\n');git(['add','remote.txt']);git(['commit','-m','remote']);const target=git(['rev-parse','HEAD']);
+  git(['checkout','dev']);const fact=()=>nativeGitFacts(root,root,{strict:true});const input={run,fact,remote:()=>target,source,target,ahead:0};
+  assert.equal(nativeGitFastForward({...input,ahead:1}).code,'DEV_GIT_NOT_FAST_FORWARD');
+  assert.equal(nativeGitFastForward({...input,remote:()=>source}).phase,'blocked_no_change');
+  assert.equal(git(['rev-parse','HEAD']),source);
+  assert.equal(nativeGitFastForward(input).phase,'synchronized');assert.equal(git(['rev-parse','HEAD']),target);assert.equal(fact().dirty,false);
+  git(['checkout','fixture-remote']);fs.mkdirSync(path.join(root,'.local'));fs.writeFileSync(path.join(root,'.local','protected.txt'),'fixture\n');git(['add','-f','.local/protected.txt']);git(['commit','-m','protected']);const protectedHead=git(['rev-parse','HEAD']);git(['checkout','dev']);
+  assert.equal(nativeGitFastForward({...input,source:target,target:protectedHead,remote:()=>protectedHead}).code,'DEV_GIT_REMOTE_REVIEW_REQUIRED');assert.equal(git(['rev-parse','HEAD']),target);
+}));
 test('dev-local preflight qualifies only explicitly admitted clean development root',()=>fixture(x=>{
   assert.deepEqual(qualifyDevLocal(x),{qualified:true,application_slug:'fixture-app',git_dirty:false});
   assert.throws(()=>qualifyDevLocal({...x,enabled:false}),/DEV_LOCAL_DISABLED/);
