@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import net from 'node:net';
-import {nativeGitFacts} from '../lib/runner/l0-git.js';
+import {nativeGitFacts,nativeGitReview} from '../lib/runner/l0-git.js';
 import {localScope,discover,collect} from '../lib/runner/l0.js';
 
 const git='/usr/bin/git';
@@ -88,5 +88,43 @@ test('strict Git qualifies a large clean managed index without weakening hidden-
   assert.equal(inspect().dirty,false);assert.deepEqual(fs.readFileSync(path.join(root,'.git/index')),index);
   fs.writeFileSync(path.join(root,file),'changed');assert.equal(inspect().dirty,true);
   gitRun(root,['update-index','--assume-unchanged',file]);assert.equal(inspect().dirty,null);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('explicit local review binds staged, unstaged and untracked bytes without upload or index changes',()=>{
+ const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-git-review-'));
+ try{
+  gitRun(root,['init','-b','dev']);
+  fs.writeFileSync(path.join(root,'tracked.txt'),'base');
+  fs.writeFileSync(path.join(root,'delete.txt'),'old');
+  gitRun(root,['add','tracked.txt','delete.txt']);
+  gitRun(root,['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
+  assert.equal(nativeGitReview(root).changes.length,0);
+  fs.writeFileSync(path.join(root,'tracked.txt'),'staged');
+  gitRun(root,['add','tracked.txt']);
+  fs.writeFileSync(path.join(root,'tracked.txt'),'worktree');
+  fs.unlinkSync(path.join(root,'delete.txt'));
+  fs.writeFileSync(path.join(root,'new.txt'),'new');
+  const index=fs.readFileSync(path.join(root,'.git/index'));
+  const a=nativeGitReview(root),b=nativeGitReview(root);
+  assert.equal(a.review_sha256,b.review_sha256);
+  assert.equal(a.head,gitRun(root,['rev-parse','HEAD']));
+  assert.deepEqual(a.changes.map(x=>[x.path,x.index_status,x.worktree_status]),[['delete.txt',' ','D'],['tracked.txt','M','M'],['new.txt','?','?']]);
+  assert.equal(a.changes[0].content_sha256,null);
+  assert.notEqual(a.changes[1].staged_sha256,a.changes[1].worktree_sha256);
+  assert.deepEqual(fs.readFileSync(path.join(root,'.git/index')),index);
+  assert.equal(nativeGitFacts(root,root).review,undefined);
+  assert.equal(JSON.stringify(a).includes('worktree"'),false);
+  fs.writeFileSync(path.join(root,'new.txt'),'different');
+  assert.notEqual(nativeGitReview(root).review_sha256,a.review_sha256);
+  fs.writeFileSync(path.join(root,'.env'),'fixture-secret');
+  assert.throws(()=>nativeGitReview(root),/DEV_GIT_REVIEW_UNAVAILABLE/);
+  fs.unlinkSync(path.join(root,'.env'));
+  fs.symlinkSync('/etc/hosts',path.join(root,'link.txt'));
+  assert.throws(()=>nativeGitReview(root),/DEV_GIT_REVIEW_UNAVAILABLE/);
+  fs.unlinkSync(path.join(root,'link.txt'));
+  gitRun(root,['config','filter.unsafe.clean','touch SHOULD_NOT_RUN']);
+  assert.throws(()=>nativeGitReview(root),/DEV_GIT_REVIEW_UNAVAILABLE/);
+  assert.equal(fs.existsSync(path.join(root,'SHOULD_NOT_RUN')),false);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

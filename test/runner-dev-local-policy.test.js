@@ -78,3 +78,17 @@ test('conflict choices require original durable task and fixed report',()=>fixtu
   assert.throws(()=>preflightInvocation({...task,resolution:{...resolution,replace_paths:['x,y']}},prior),/DEV_LOCAL_RESOLUTION_INVALID/);
   assert.equal(valid('task',{...task,resolution:{...resolution,command:'arbitrary'}}),false);
 }));
+
+test('explicit Git review uses a closed read-only signed task and metadata receipt',()=>fixture(x=>{
+  const {task_id,binding_id,binding_revision,root_id,expires_at}=x.task;
+  const t={task_id,binding_id,binding_revision,root_id,expires_at,kind:'dev_git_review'};
+  const report={head:x.task.source_head,review_sha256:'a'.repeat(64),changes:[{path:'src/example.ts',index_status:' ',worktree_status:'M'}]};
+  assert.ok(valid('task',t));
+  assert.ok(valid('task_ack',{task_id,outcome:'git_review_complete',review:report}));
+  assert.ok(valid('task_ack_result',{task_id,state:'git_review_complete'}));
+  assert.ok(heartbeatPayload({scopes:x.scopes},'0.3.16',[],true).capabilities.includes('dev_git_review'));
+  assert.ok(!heartbeatPayload({scopes:x.scopes},'0.3.16').capabilities.includes('dev_git_review'));
+  for(const extra of [{command:'git commit'},{path:'/tmp/outside'},{source_head:x.task.source_head}])assert.equal(valid('task',{...t,...extra}),false);
+  assert.equal(valid('task_ack',{task_id,outcome:'git_review_complete',review:{...report,changes:[{...report.changes[0],patch:'private source'}]}}),false);
+  assert.equal(valid('task_ack',{task_id,outcome:'git_review_complete',review:{...report,index_sha256:'b'.repeat(64)}}),false);
+}));

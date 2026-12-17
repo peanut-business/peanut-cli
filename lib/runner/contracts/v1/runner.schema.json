@@ -14,6 +14,115 @@
     }
   ],
   "definitions": {
+    "admin_git_review_result": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "accepted",
+            "complete",
+            "partial",
+            "failed",
+            "expired",
+            "unknown"
+          ]
+        },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/git_review"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "task_id",
+        "state",
+        "review",
+        "completed_at"
+      ],
+      "additionalProperties": false
+    },
+    "git_review": {
+      "type": "object",
+      "properties": {
+        "head": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
+        },
+        "review_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
+        },
+        "changes": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
+              },
+              "index_status": {
+                "enum": [
+                  " ",
+                  "A",
+                  "M",
+                  "D",
+                  "?"
+                ]
+              },
+              "worktree_status": {
+                "enum": [
+                  " ",
+                  "A",
+                  "M",
+                  "D",
+                  "?"
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "index_status",
+              "worktree_status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "head",
+        "review_sha256",
+        "changes"
+      ],
+      "additionalProperties": false
+    },
     "manifest": {
       "oneOf": [
         {
@@ -975,10 +1084,11 @@
               "dev_preflight_resolve",
               "dev_apply_upgrade",
               "dev_recover_upgrade",
-              "dev_execution_batches"
+              "dev_execution_batches",
+              "dev_git_review"
             ]
           },
-          "maxItems": 7,
+          "maxItems": 8,
           "minItems": 0
         },
         "counter_proofs": {
@@ -1179,6 +1289,29 @@
         },
         {
           "$ref": "#/definitions/dev_source_ack"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "task_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+            },
+            "outcome": {
+              "const": "git_review_complete"
+            },
+            "review": {
+              "$ref": "#/definitions/git_review"
+            }
+          },
+          "required": [
+            "task_id",
+            "outcome",
+            "review"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1271,6 +1404,51 @@
         },
         {
           "$ref": "#/definitions/dev_source_task"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "task_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+            },
+            "kind": {
+              "const": "dev_git_review"
+            },
+            "binding_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+            },
+            "binding_revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "root_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+            },
+            "expires_at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "task_id",
+            "kind",
+            "binding_id",
+            "binding_revision",
+            "root_id",
+            "expires_at"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -1774,7 +1952,8 @@
             "failed",
             "discovery_complete",
             "preflight_complete",
-            "dev_source_complete"
+            "dev_source_complete",
+            "git_review_complete"
           ]
         }
       },
@@ -2311,12 +2490,34 @@
     "admin_task": {
       "type": "object",
       "properties": {
-        "execution_id": {"type": "string", "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"},
-        "kind": {"enum": ["dev_preflight", "dev_apply_upgrade", "dev_recover_upgrade"]},
-        "target_ref": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"},
-        "original_task_id": {"type": "string", "pattern": "^task_[a-f0-9]{32}$"},
+        "execution_id": {
+          "type": "string",
+          "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"
+        },
+        "kind": {
+          "enum": [
+            "dev_preflight",
+            "dev_apply_upgrade",
+            "dev_recover_upgrade",
+            "dev_git_review"
+          ]
+        },
+        "target_ref": {
+          "type": "string",
+          "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "original_task_id": {
+          "type": "string",
+          "pattern": "^task_[a-f0-9]{32}$"
+        },
         "operation_phase": {
-          "enum": ["source_verified", "source_partial", "source_recovered", "blocked_no_change", "outcome_unknown"]
+          "enum": [
+            "source_verified",
+            "source_partial",
+            "source_recovered",
+            "blocked_no_change",
+            "outcome_unknown"
+          ]
         },
         "plan_sha256": {
           "type": "string",
@@ -2628,7 +2829,7 @@
     "admin_workspace": {
       "type": "object",
       "properties": {
-        "development_tasks": {"type": "array", "items": {"$ref": "#/definitions/admin_task"}, "maxItems": 3},
+        "development_tasks": {"type": "array", "items": {"$ref": "#/definitions/admin_task"}, "maxItems": 4},
         "binding": {
           "$ref": "#/definitions/admin_binding"
         },
@@ -3040,7 +3241,7 @@
     "admin_workspace_summary": {
       "type": "object",
       "properties": {
-        "development_tasks": {"type": "array", "items": {"$ref": "#/definitions/admin_task"}, "maxItems": 3},
+        "development_tasks": {"type": "array", "items": {"$ref": "#/definitions/admin_task"}, "maxItems": 4},
         "binding": {
           "$ref": "#/definitions/admin_binding"
         },
