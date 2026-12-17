@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {valid} from '../lib/runner/wire.js';
 import {heartbeatPayload} from '../lib/runner/l0-loop.js';
+import {verifyPreparedRecoveryPlan} from '../lib/runner/r4.js';
 const task={task_id:'task_fixture',binding_id:'binding_fixture',binding_revision:1,root_id:'root_fixture',expires_at:123456,observe_only:false,environment:'development',kind:'dev_adopt_prepared',report_id:'r4_'+'a'.repeat(32),plan_sha256:'b'.repeat(64),source_head:'c'.repeat(40),change_count:1};
 test('prepared adoption wire permits only fixed plan and identity',()=>{
  assert.equal(valid('prepared_adoption_task',task),true);
@@ -15,6 +16,21 @@ test('prepared adoption local configuration is never sent to center',()=>{
  assert.equal(b.scopes[0].prepared_adoption,true);
  assert.equal(JSON.stringify(b).includes('/secret/local'),false);
  assert.equal(JSON.stringify(b).includes('database_resource'),false);
+});
+
+test('prepared recovery must match the verified native plan, not merely zero pending changes',()=>{
+ const verified='d'.repeat(64),native={development_plan_sha256:verified,change_count:0};
+ const op={task,entered:true,native_verified:true,native_verified_plan_sha256:verified,
+  backup:{source_head:task.source_head,receipt_sha256:'e'.repeat(64)}};
+ assert.equal(verifyPreparedRecoveryPlan(op,native),verified);
+ for(const changed of [{...native,development_plan_sha256:'f'.repeat(64)},{...native,change_count:1}])
+  assert.throws(()=>verifyPreparedRecoveryPlan(op,changed),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
+ for(const changed of [{...op,native_verified_plan_sha256:undefined},{...op,entered:false},
+  {...op,backup:{...op.backup,source_head:'f'.repeat(40)}},{...op,backup:undefined}])
+  assert.throws(()=>verifyPreparedRecoveryPlan(changed,native),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
+ const unentered={task,entered:false,native_verified:false};
+ assert.equal(verifyPreparedRecoveryPlan(unentered,{development_plan_sha256:task.plan_sha256,change_count:task.change_count}),task.plan_sha256);
+ assert.throws(()=>verifyPreparedRecoveryPlan({...unentered,entered:true},{development_plan_sha256:task.plan_sha256,change_count:task.change_count}),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
 });
 
 import fs from 'node:fs';
