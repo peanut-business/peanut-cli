@@ -7,6 +7,9 @@ import {localScope,discover} from '../lib/runner/l0.js';
 import {qualifyDevLocal} from '../lib/runner/dev-local-policy.js';
 import {heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
 import {valid} from '../lib/runner/wire.js';
+import {reconcileGitDelivery} from '../lib/runner/r4.js';
+import {nativeGitFacts,nativeGitFastForward} from '../lib/runner/l0-git.js';
+import {writeL0} from '../lib/runner/l0-state.js';
 
 function fixture(fn,{slug='fixture-app',registry={resources:{databases:[],local_listeners:[{environment:'local-development'}],containers:[],optional_services:[],external_services:[]}}}={}){
   const root=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-dev-policy-'));
@@ -22,6 +25,19 @@ function fixture(fn,{slug='fixture-app',registry={resources:{databases:[],local_
     fn({root,enabled:true,task,binding,record,scopes:[scope]});
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 }
+test('native fast-forward merges real commits and refuses divergence or protected paths',()=>fixture(({root})=>{
+  const run=(args)=>{const r=spawnSync('/usr/bin/git',args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null',GIT_AUTHOR_NAME:'Fixture',GIT_AUTHOR_EMAIL:'fixture@example.test',GIT_COMMITTER_NAME:'Fixture',GIT_COMMITTER_EMAIL:'fixture@example.test'}});return r.status===0?r.stdout:null;};
+  const git=args=>{const r=run(args);assert.notEqual(r,null);return r.trim();};
+  const source=git(['rev-parse','HEAD']);
+  git(['checkout','-b','fixture-remote']);fs.writeFileSync(path.join(root,'remote.txt'),'new\n');git(['add','remote.txt']);git(['commit','-m','remote']);const target=git(['rev-parse','HEAD']);
+  git(['checkout','dev']);const fact=()=>nativeGitFacts(root,root,{strict:true});const input={run,fact,remote:()=>target,source,target,ahead:0};
+  assert.equal(nativeGitFastForward({...input,ahead:1}).code,'DEV_GIT_NOT_FAST_FORWARD');
+  assert.equal(nativeGitFastForward({...input,remote:()=>source}).phase,'blocked_no_change');
+  assert.equal(git(['rev-parse','HEAD']),source);
+  assert.equal(nativeGitFastForward(input).phase,'synchronized');assert.equal(git(['rev-parse','HEAD']),target);assert.equal(fact().dirty,false);
+  git(['checkout','fixture-remote']);fs.mkdirSync(path.join(root,'.local'));fs.writeFileSync(path.join(root,'.local','protected.txt'),'fixture\n');git(['add','-f','.local/protected.txt']);git(['commit','-m','protected']);const protectedHead=git(['rev-parse','HEAD']);git(['checkout','dev']);
+  assert.equal(nativeGitFastForward({...input,source:target,target:protectedHead,remote:()=>protectedHead}).code,'DEV_GIT_REMOTE_REVIEW_REQUIRED');assert.equal(git(['rev-parse','HEAD']),target);
+}));
 test('dev-local preflight qualifies only explicitly admitted clean development root',()=>fixture(x=>{
   assert.deepEqual(qualifyDevLocal(x),{qualified:true,application_slug:'fixture-app',git_dirty:false});
   assert.throws(()=>qualifyDevLocal({...x,enabled:false}),/DEV_LOCAL_DISABLED/);
@@ -78,3 +94,68 @@ test('conflict choices require original durable task and fixed report',()=>fixtu
   assert.throws(()=>preflightInvocation({...task,resolution:{...resolution,replace_paths:['x,y']}},prior),/DEV_LOCAL_RESOLUTION_INVALID/);
   assert.equal(valid('task',{...task,resolution:{...resolution,command:'arbitrary'}}),false);
 }));
+
+test('explicit Git review uses a closed read-only signed task and metadata receipt',()=>fixture(x=>{
+  const {task_id,binding_id,binding_revision,root_id,expires_at}=x.task;
+  const t={task_id,binding_id,binding_revision,root_id,expires_at,kind:'dev_git_review'};
+  const report={head:x.task.source_head,review_sha256:'a'.repeat(64),changes:[{path:'src/example.ts',index_status:' ',worktree_status:'M'}]};
+  assert.ok(valid('task',t));
+  assert.ok(valid('task_ack',{task_id,outcome:'git_review_complete',review:report}));
+  const selection={original_task_id:'task_fixture',review_sha256:report.review_sha256,path:'src/example.ts',confirm:true};
+  assert.ok(valid('task',{...t,diff_selection:selection}));
+  assert.equal(valid('task',{...t,diff_selection:{...selection,confirm:false}}),false);
+  assert.ok(valid('task_ack',{task_id,outcome:'git_review_complete',review:report,diff:{path:selection.path,staged:'',worktree:'+new'}}));
+  assert.equal(valid('task_ack',{task_id,outcome:'git_review_complete',review:report,diff:{path:selection.path,staged:'',worktree:'x'.repeat(16385)}}),false);
+  assert.ok(valid('task_ack_result',{task_id,state:'git_review_complete'}));
+  assert.ok(heartbeatPayload({scopes:x.scopes},'0.3.16',[],true).capabilities.includes('dev_git_review'));
+  assert.ok(!heartbeatPayload({scopes:x.scopes},'0.3.16').capabilities.includes('dev_git_review'));
+  for(const extra of [{command:'git commit'},{path:'/tmp/outside'},{source_head:x.task.source_head}])assert.equal(valid('task',{...t,...extra}),false);
+  assert.equal(valid('task_ack',{task_id,outcome:'git_review_complete',review:{...report,changes:[{...report.changes[0],patch:'private source'}]}}),false);
+  assert.equal(valid('task_ack',{task_id,outcome:'git_review_complete',review:{...report,index_sha256:'b'.repeat(64)}}),false);
+}));
+
+test('Git delivery wire requires local consent, fixed intent and immutable heads',()=>{
+  const scopes=[{scope_id:'fixture-scope',label:'fixture',dev_local:true,git_delivery:true,git_origin:'owner/repo'}];
+  const h=heartbeatPayload({scopes},'0.3.17',[],true,false);
+  assert.ok(valid('heartbeat',h));assert.ok(h.capabilities.includes('dev_git_delivery'));assert.ok(!h.capabilities.includes('dev_apply_upgrade'));
+  assert.equal(h.scopes[0].git_origin,undefined);
+  const task={task_id:'task_fixture',kind:'dev_git_delivery',binding_id:'binding_fixture',binding_revision:1,root_id:'root_fixture',expires_at:Math.floor(Date.now()/1000)+420,observe_only:false,environment:'development',intent:{action:'push',head:'a'.repeat(40),remote_head:'b'.repeat(40),original_task_id:'task_fetch',confirm:true}};
+  assert.ok(valid('task',task));
+  for(const change of [{confirm:false},{action:'force-push'},{remote_head:'refs/heads/main'},{remote:'git@evil.test:repo'},{force:true}])assert.equal(valid('task',{...task,intent:{...task.intent,...change}}),false);
+  assert.ok(valid('task_ack',{task_id:task.task_id,outcome:'git_delivery_complete',git_delivery:{action:'push',phase:'pushed',source_head:task.intent.head,head:task.intent.head,remote_head:task.intent.head,ahead:0,behind:0}}));
+});
+test('Git reconciliation confirms clean dev state without replay, preserving lock until receipt',async()=>{
+  const dir=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-git-reconcile-')),root=path.join(dir,'app'),profile=path.join(dir,'profile');
+  fs.mkdirSync(root);fs.mkdirSync(profile,{mode:0o700});
+  const git=args=>{const r=spawnSync('/usr/bin/git',args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null'}});assert.equal(r.status,0);return r.stdout.trim();};
+  try{
+    fs.mkdirSync(path.join(root,'.peanut/upgrades'),{recursive:true});
+    fs.writeFileSync(path.join(root,'.gitignore'),'.peanut/upgrades/\n');
+    fs.writeFileSync(path.join(root,'.peanut/application-manifest.json'),JSON.stringify({application:{slug:'fixture-app',version:'1.0.0'},edition:{name:'multi-tenant'},template:{version:'5.1.41'}}));
+    git(['init','-b','dev']);git(['add','.']);git(['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
+    const scope={...localScope(root,'fixture'),dev_local:true,git_delivery:true},record=discover([scope],[scope.scope_id])[0];
+    const state={state:'active',runner_id:'runner_'+'a'.repeat(32),installation_epoch:1},id='task_'+'b'.repeat(32),bindingId='binding_'+'c'.repeat(32),head=git(['rev-parse','HEAD']);
+    const identity={kind:'dev_git_delivery',task_id:id,runner_id:state.runner_id,installation_epoch:1,root_id:record.candidate.root_id,binding_id:bindingId,binding_revision:1,source_head:head,action:'push'};
+    const lock=path.join(root,'.peanut/upgrades/dev-local-active.json'),op=path.join(profile,'dev-operation-'+id+'.json');
+    fs.writeFileSync(lock,JSON.stringify(identity),{mode:0o600});
+    fs.writeFileSync(op,JSON.stringify({identity,phase:'outcome_unknown',result:{action:'push',phase:'outcome_unknown',source_head:head,code:'DEV_GIT_PUSH_UNVERIFIED'}}),{mode:0o600});
+    writeL0(profile,{runner_id:state.runner_id,installation_epoch:1,scopes:[scope],candidates:[record],bindings:{[bindingId]:{root_id:record.candidate.root_id,revision:1}},counters:{},tasks:{}});
+    const opts={'--task':id,'--binding':bindingId};
+    const noSend=()=>{throw Error('must not send');};
+    assert.equal((await reconcileGitDelivery({...opts,'--check':true},profile,state,noSend)).head,head);
+    await assert.rejects(()=>reconcileGitDelivery({...opts,'--confirm-head':'0'.repeat(40)},profile,state,noSend),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
+    fs.writeFileSync(path.join(root,'uncommitted.txt'),'dirty');
+    await assert.rejects(()=>reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,noSend),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
+    fs.unlinkSync(path.join(root,'uncommitted.txt'));
+    let request;
+    await assert.rejects(()=>reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,async(_s,_r,_p,req)=>{request=req;throw Error('connection failed');}),/connection failed/);
+    assert.ok(fs.existsSync(lock));
+    const result=await reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,async(_s,route,p,req)=>{
+      assert.equal(req,request);assert.equal(route,'task-ack');assert.equal(p.git_delivery.phase,'locally_reconciled');assert.equal(p.git_delivery.remote_head,undefined);
+      assert.ok(valid('task_ack',p));return {task_id:id,state:'git_delivery_complete'};
+    });
+    assert.equal(result.phase,'locally_reconciled');assert.equal(fs.existsSync(lock),false);
+    assert.equal(JSON.parse(fs.readFileSync(op)).original_result.phase,'outcome_unknown');
+    assert.equal(git(['rev-parse','HEAD']),head);
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

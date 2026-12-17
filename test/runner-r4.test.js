@@ -4,10 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash,sign} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {auditRoot,auditCore,assertUnchanged,checkIgnored,safeRelative} from '../lib/runner/r4.js';
+import {auditRoot,auditCore,assertUnchanged,checkIgnored,safeRelative,devSourceBlocker} from '../lib/runner/r4.js';
 import {identity,canonical,verifySignature,valid,keyId} from '../lib/runner/wire.js';
 import {validR4,r4Request,acceptR4} from '../lib/runner/r4-wire.js';
 const sha=b=>createHash('sha256').update(b).digest('hex');
+test('source preflight exposes only bounded recovery blocker codes without protected paths',()=>{
+ const before={manifest:{files:[]}};
+ assert.equal(devSourceBlocker({actions:[{path:'app/a.php'}]},before),null);
+ assert.equal(devSourceBlocker({identity:{application_config:{'server/config/local/peanut.php':{present:true}}},actions:[]},before),'protected_recovery_required');
+ assert.equal(devSourceBlocker({actions:[{path:'.env'}]},before),'recovery_path_denied');
+ assert.equal(devSourceBlocker({actions:[{path:'app/a.php',conflict:true}]},before),'plan_mismatch');
+});
 function fixture(f){
  const root=fs.realpathSync(fs.mkdtempSync(path.join(process.cwd(),'.local/tmp/r4-test-')));
  try {return f(root);}finally{fs.rmSync(root,{recursive:true,force:true});}
@@ -90,6 +97,11 @@ test('instance summaries are limited to current binding, revision bytes and safe
  const read=(data)=>readInstanceEvidence(Readable.from([Buffer.from(JSON.stringify(data))]),{...header,observed_at:100});
  const input={...header,instances:[item]};
  assert.deepEqual(await read(input),[item]);
+ const adoption={status:'unchanged',change_count:0,plan_sha256:sha('adoption'),reason:'none'};
+ const prepared={...item,development_adoption:adoption};
+ assert.deepEqual(await read({...input,instances:[prepared]}),[prepared]);
+ for(const patch of [{status:'review_required'},{plan_sha256:null},{path:'private'},{status:'blocked',reason:'local_maintenance_required'}])
+   await assert.rejects(read({...input,instances:[{...item,development_adoption:{...adoption,...patch}}]}),/R4_INSTANCE_INPUT_INVALID/);
  for(const patch of [{binding_id:'other'},{manifest_sha256:sha('old')},{module_lock_sha256:null},{instances:[]},{instances:[item,item]},{instances:[{...item,observed_at:101}]},{instances:[{...item,secret:'forbidden'}]},{instances:[{...item,tables:{...delta,matched:-1}}]}])
   await assert.rejects(read({...input,...patch}),/R4_INSTANCE_INPUT_INVALID/);
  await assert.rejects(read('x'.repeat(524289)),/R4_INSTANCE_INPUT_TOO_LARGE/);
