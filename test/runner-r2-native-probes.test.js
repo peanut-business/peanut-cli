@@ -61,6 +61,11 @@ test('unchanged public scaffold fixtures do not block Git status or clean review
   gitRun(root,['add','.']);gitRun(root,['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-qm','fixture']);
   assert.equal(nativeGitFacts(root,root).dirty,false);
   assert.equal(nativeGitFacts(root,root,{strict:true}).dirty,false);
+  assert.equal(nativeGitFacts(root,root,{strict:true}).branch,'dev');
+  assert.equal(nativeGitFacts(root,root).branch,undefined);
+  gitRun(root,['checkout','-b','other']);
+  assert.equal(nativeGitFacts(root,root,{strict:true}).branch,undefined);
+  gitRun(root,['checkout','dev']);
   assert.equal(nativeGitReview(root).changes.length,0);
   fs.writeFileSync(path.join(root,'public.txt'),'edited');
   assert.equal(nativeGitReview(root).changes[0].path,'public.txt');
