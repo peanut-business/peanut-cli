@@ -1448,10 +1448,11 @@
               "dev_execution_batches",
               "dev_git_review",
               "dev_git_diff",
-              "dev_git_delivery"
+              "dev_git_delivery",
+              "dev_adopt_prepared"
             ]
           },
-          "maxItems": 10,
+          "maxItems": 11,
           "minItems": 0
         },
         "counter_proofs": {
@@ -1681,6 +1682,9 @@
         },
         {
           "$ref": "#/definitions/git_delivery_ack"
+        },
+        {
+          "$ref": "#/definitions/prepared_adoption_ack"
         }
       ]
     },
@@ -1824,6 +1828,9 @@
         },
         {
           "$ref": "#/definitions/git_delivery_task"
+        },
+        {
+          "$ref": "#/definitions/prepared_adoption_task"
         }
       ]
     },
@@ -2329,7 +2336,8 @@
             "preflight_complete",
             "dev_source_complete",
             "git_review_complete",
-            "git_delivery_complete"
+            "git_delivery_complete",
+            "dev_adoption_complete"
           ]
         }
       },
@@ -2876,7 +2884,8 @@
             "dev_apply_upgrade",
             "dev_recover_upgrade",
             "dev_git_review",
-            "dev_git_delivery"
+            "dev_git_delivery",
+            "dev_adopt_prepared"
           ]
         },
         "target_ref": {
@@ -2973,6 +2982,9 @@
         },
         "git_delivery": {
           "$ref": "#/definitions/git_delivery_result"
+        },
+        "adoption": {
+          "$ref": "#/definitions/prepared_adoption_result"
         }
       },
       "required": [
@@ -3217,7 +3229,13 @@
     "admin_workspace": {
       "type": "object",
       "properties": {
-        "development_tasks": {"type": "array", "items": {"$ref": "#/definitions/admin_task"}, "maxItems": 4},
+        "development_tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/admin_task"
+          },
+          "maxItems": 5
+        },
         "binding": {
           "$ref": "#/definitions/admin_binding"
         },
@@ -3529,6 +3547,9 @@
         },
         "git_delivery": {
           "type": "boolean"
+        },
+        "prepared_adoption": {
+          "const": true
         }
       },
       "required": [
@@ -3632,7 +3653,13 @@
     "admin_workspace_summary": {
       "type": "object",
       "properties": {
-        "development_tasks": {"type": "array", "items": {"$ref": "#/definitions/admin_task"}, "maxItems": 4},
+        "development_tasks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/admin_task"
+          },
+          "maxItems": 5
+        },
         "binding": {
           "$ref": "#/definitions/admin_binding"
         },
@@ -3715,6 +3742,9 @@
               "type": "null"
             }
           ]
+        },
+        "prepared_adoption_allowed": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -3921,6 +3951,182 @@
         }
       },
       "required": [],
+      "additionalProperties": false
+    },
+    "admin_prepared_adoption_request": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "report_id": {
+          "type": "string",
+          "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])"
+        },
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
+        },
+        "confirm": {
+          "const": true
+        }
+      },
+      "required": [
+        "request_id",
+        "expected_revision",
+        "report_id",
+        "plan_sha256",
+        "confirm"
+      ],
+      "additionalProperties": false
+    },
+    "prepared_adoption_task": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "binding_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "binding_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "root_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "expires_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "observe_only": {
+          "const": false
+        },
+        "environment": {
+          "const": "development"
+        },
+        "kind": {
+          "const": "dev_adopt_prepared"
+        },
+        "report_id": {
+          "type": "string",
+          "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])"
+        },
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
+        },
+        "source_head": {
+          "type": "string",
+          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
+        },
+        "change_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        }
+      },
+      "required": [
+        "task_id",
+        "binding_id",
+        "binding_revision",
+        "root_id",
+        "expires_at",
+        "observe_only",
+        "environment",
+        "kind",
+        "report_id",
+        "plan_sha256",
+        "source_head",
+        "change_count"
+      ],
+      "additionalProperties": false
+    },
+    "prepared_adoption_result": {
+      "type": "object",
+      "properties": {
+        "phase": {
+          "enum": [
+            "adopted",
+            "blocked_no_change",
+            "maintenance_required",
+            "outcome_unknown"
+          ]
+        },
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
+        },
+        "change_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256
+        },
+        "backup_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "services_restored": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "phase",
+        "plan_sha256",
+        "change_count",
+        "backup_sha256",
+        "services_restored"
+      ],
+      "additionalProperties": false
+    },
+    "prepared_adoption_ack": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "outcome": {
+          "const": "dev_adoption_complete"
+        },
+        "adoption": {
+          "$ref": "#/definitions/prepared_adoption_result"
+        }
+      },
+      "required": [
+        "task_id",
+        "outcome",
+        "adoption"
+      ],
       "additionalProperties": false
     }
   }
