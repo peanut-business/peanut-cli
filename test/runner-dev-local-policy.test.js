@@ -124,7 +124,7 @@ test('Git delivery wire requires local consent, fixed intent and immutable heads
   for(const change of [{confirm:false},{action:'force-push'},{remote_head:'refs/heads/main'},{remote:'git@evil.test:repo'},{force:true}])assert.equal(valid('task',{...task,intent:{...task.intent,...change}}),false);
   assert.ok(valid('task_ack',{task_id:task.task_id,outcome:'git_delivery_complete',git_delivery:{action:'push',phase:'pushed',source_head:task.intent.head,head:task.intent.head,remote_head:task.intent.head,ahead:0,behind:0}}));
 });
-test('Git reconciliation confirms clean dev state without replay, preserving lock until receipt',async()=>{
+async function verifyGitReconciliation(phase) {
   const dir=fs.realpathSync(fs.mkdtempSync('/tmp/peanut-git-reconcile-')),root=path.join(dir,'app'),profile=path.join(dir,'profile');
   fs.mkdirSync(root);fs.mkdirSync(profile,{mode:0o700});
   const git=args=>{const r=spawnSync('/usr/bin/git',args,{cwd:root,encoding:'utf8',env:{PATH:'/usr/bin:/bin',HOME:root,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null',GIT_CONFIG_SYSTEM:'/dev/null'}});assert.equal(r.status,0);return r.stdout.trim();};
@@ -135,13 +135,26 @@ test('Git reconciliation confirms clean dev state without replay, preserving loc
     git(['init','-b','dev']);git(['add','.']);git(['-c','user.name=Fixture','-c','user.email=fixture@example.test','commit','-m','fixture']);
     const scope={...localScope(root,'fixture'),dev_local:true,git_delivery:true},record=discover([scope],[scope.scope_id])[0];
     const state={state:'active',runner_id:'runner_'+'a'.repeat(32),installation_epoch:1},id='task_'+'b'.repeat(32),bindingId='binding_'+'c'.repeat(32),head=git(['rev-parse','HEAD']);
-    const identity={kind:'dev_git_delivery',task_id:id,runner_id:state.runner_id,installation_epoch:1,root_id:record.candidate.root_id,binding_id:bindingId,binding_revision:1,source_head:head,action:'push'};
+    const staged = phase === 'staged_pending';
+    const identity={kind:'dev_git_delivery',task_id:id,runner_id:state.runner_id,installation_epoch:1,root_id:record.candidate.root_id,binding_id:bindingId,binding_revision:1,source_head:head,action:staged?'commit':'push'};
     const lock=path.join(root,'.peanut/upgrades/dev-local-active.json'),op=path.join(profile,'dev-operation-'+id+'.json');
     fs.writeFileSync(lock,JSON.stringify(identity),{mode:0o600});
-    fs.writeFileSync(op,JSON.stringify({identity,phase:'outcome_unknown',result:{action:'push',phase:'outcome_unknown',source_head:head,code:'DEV_GIT_PUSH_UNVERIFIED'}}),{mode:0o600});
+    const originalResult = {action:identity.action,phase,source_head:head,
+      code:staged?'DEV_GIT_STAGE_FAILED':'DEV_GIT_PUSH_UNVERIFIED'};
+    fs.writeFileSync(op,JSON.stringify({identity,phase,result:originalResult}),{mode:0o600});
     writeL0(profile,{runner_id:state.runner_id,installation_epoch:1,scopes:[scope],candidates:[record],bindings:{[bindingId]:{root_id:record.candidate.root_id,revision:1}},counters:{},tasks:{}});
     const opts={'--task':id,'--binding':bindingId};
     const noSend=()=>{throw Error('must not send');};
+    if (staged) {
+      const leftover = 'leftover.txt';
+      fs.writeFileSync(path.join(root, leftover), 'synthetic staged content\n');
+      git(['add', '--', leftover]);
+      await assert.rejects(() => reconcileGitDelivery({...opts, '--check':true}, profile, state, noSend), /DEV_LOCAL_RECOVERY_UNVERIFIED/);
+      assert.equal(git(['diff', '--cached', '--name-only']), leftover);
+      assert.ok(fs.existsSync(lock));
+      git(['restore', '--staged', '--', leftover]);
+      fs.unlinkSync(path.join(root, leftover));
+    }
     assert.equal((await reconcileGitDelivery({...opts,'--check':true},profile,state,noSend)).head,head);
     await assert.rejects(()=>reconcileGitDelivery({...opts,'--confirm-head':'0'.repeat(40)},profile,state,noSend),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
     fs.writeFileSync(path.join(root,'uncommitted.txt'),'dirty');
@@ -155,7 +168,12 @@ test('Git reconciliation confirms clean dev state without replay, preserving loc
       assert.ok(valid('task_ack',p));return {task_id:id,state:'git_delivery_complete'};
     });
     assert.equal(result.phase,'locally_reconciled');assert.equal(fs.existsSync(lock),false);
-    assert.equal(JSON.parse(fs.readFileSync(op)).original_result.phase,'outcome_unknown');
+    assert.deepEqual(JSON.parse(fs.readFileSync(op)).original_result, originalResult);
+    assert.deepEqual(await reconcileGitDelivery({...opts,'--check':true},profile,state,noSend),result);
     assert.equal(git(['rev-parse','HEAD']),head);
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
-});
+}
+test('Git reconciliation of outcome_unknown keeps the lock until receipt',
+  () => verifyGitReconciliation('outcome_unknown'));
+test('Git reconciliation of staged_pending preserves the index until operator cleanup',
+  () => verifyGitReconciliation('staged_pending'));
