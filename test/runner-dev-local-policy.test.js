@@ -163,10 +163,24 @@ async function verifyGitReconciliation(phase) {
     let request;
     await assert.rejects(()=>reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,async(_s,_r,_p,req)=>{request=req;throw Error('connection failed');}),/connection failed/);
     assert.ok(fs.existsSync(lock));
-    const result=await reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,async(_s,route,p,req)=>{
+    const sendReceipt = async (_s,route,p,req)=>{
       assert.equal(req,request);assert.equal(route,'task-ack');assert.equal(p.git_delivery.phase,'locally_reconciled');assert.equal(p.git_delivery.remote_head,undefined);
       assert.ok(valid('task_ack',p));return {task_id:id,state:'git_delivery_complete'};
-    });
+    };
+    if (!staged) {
+      const concurrentFile = path.join(root, 'changed-during-ack.txt');
+      await assert.rejects(() => reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,async (...args) => {
+        const ack = await sendReceipt(...args);
+        fs.writeFileSync(concurrentFile, 'synthetic concurrent change');
+        return ack;
+      }), /DEV_LOCAL_RECOVERY_UNVERIFIED/);
+      const check = await reconcileGitDelivery({...opts,'--check':true},profile,state,noSend);
+      assert.equal(check.may_reconcile, false);
+      assert.equal(check.required_head, head);
+      assert.ok(fs.existsSync(lock));
+      fs.unlinkSync(concurrentFile);
+    }
+    const result=await reconcileGitDelivery({...opts,'--confirm-head':head},profile,state,sendReceipt);
     assert.equal(result.phase,'locally_reconciled');assert.equal(fs.existsSync(lock),false);
     assert.deepEqual(JSON.parse(fs.readFileSync(op)).original_result, originalResult);
     assert.deepEqual(await reconcileGitDelivery({...opts,'--check':true},profile,state,noSend),result);
