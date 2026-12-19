@@ -38,15 +38,6 @@
     },
     {
       "method": "POST",
-      "path": "/runner-api/v1/observations",
-      "request": "observation",
-      "response": "observation_result",
-      "auth": "device_ed25519",
-      "step": 2,
-      "success_status": 200
-    },
-    {
-      "method": "POST",
       "path": "/runner-api/v1/task-ack",
       "request": "task_ack",
       "response": "task_ack_result",
@@ -89,51 +80,6 @@
         "step": 1
       },
       {
-        "method": "POST",
-        "path": "/devices/{id}/discover",
-        "permission": "delivery.catalog.development.register",
-        "request": "admin_discover",
-        "response": "admin_task",
-        "success_status": 202,
-        "step": 2
-      },
-      {
-        "method": "GET",
-        "path": "/discoveries/{id}",
-        "permission": "delivery.catalog.development.read",
-        "request": null,
-        "response": "admin_discovery_result",
-        "success_status": 200,
-        "step": 2
-      },
-      {
-        "method": "POST",
-        "path": "/bindings",
-        "permission": "delivery.catalog.development.register",
-        "request": "admin_bind",
-        "response": "admin_binding",
-        "success_status": 201,
-        "step": 2
-      },
-      {
-        "method": "PATCH",
-        "path": "/bindings/{id}",
-        "permission": "delivery.catalog.development.register",
-        "request": "admin_edit",
-        "response": "admin_binding",
-        "success_status": 200,
-        "step": 2
-      },
-      {
-        "method": "POST",
-        "path": "/bindings/{id}/rebind",
-        "permission": "delivery.catalog.development.register",
-        "request": "admin_rebind",
-        "response": "admin_binding",
-        "success_status": 200,
-        "step": 2
-      },
-      {
         "method": "GET",
         "path": "/workspaces",
         "permission": "delivery.catalog.development.read",
@@ -152,48 +98,12 @@
         "step": 3
       },
       {
-        "method": "POST",
-        "path": "/workspaces/{id}/refresh",
-        "permission": "delivery.catalog.development.refresh",
-        "request": "admin_refresh",
-        "response": "admin_task",
-        "success_status": 202,
-        "step": 2
-      },
-      {
         "method": "GET",
         "path": "/tasks/{id}",
         "permission": "delivery.catalog.development.read",
         "request": null,
         "response": "admin_task",
         "success_status": 200,
-        "step": 2
-      },
-      {
-        "method": "POST",
-        "path": "/workspaces/{id}/dev-preflight",
-        "permission": "delivery.catalog.development.upgrade.review",
-        "request": "admin_dev_preflight",
-        "response": "admin_task",
-        "success_status": 202,
-        "step": 2
-      },
-      {
-        "method": "POST",
-        "path": "/workspaces/{id}/dev-apply-upgrade",
-        "permission": "delivery.catalog.development.upgrade.review",
-        "request": "admin_dev_source",
-        "response": "admin_task",
-        "success_status": 202,
-        "step": 2
-      },
-      {
-        "method": "POST",
-        "path": "/workspaces/{id}/dev-recover-upgrade",
-        "permission": "delivery.catalog.development.upgrade.review",
-        "request": "admin_dev_source",
-        "response": "admin_task",
-        "success_status": 202,
         "step": 2
       },
       {
@@ -222,13 +132,55 @@
         "response": "admin_overview",
         "success_status": 200,
         "step": 3
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/dev-check",
+        "permission": "delivery.catalog.development.refresh",
+        "request": "admin_dev_action",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/dev-plan",
+        "permission": "delivery.catalog.development.upgrade.review",
+        "request": "admin_dev_action",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/dev-apply",
+        "permission": "delivery.catalog.development.upgrade.review",
+        "request": "admin_dev_action",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/dev-recover",
+        "permission": "delivery.catalog.development.upgrade.review",
+        "request": "admin_dev_action",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
+      },
+      {
+        "method": "POST",
+        "path": "/workspaces/{id}/dev-commit-push",
+        "permission": "delivery.catalog.development.upgrade.review",
+        "request": "admin_dev_action",
+        "response": "admin_task",
+        "success_status": 202,
+        "step": 2
       }
     ],
     "notes": [
-      "GET overview is a summary only; detail is GET workspaces/{id}. All lists paginate (overview paginates products, with device summaries; explicit truncated/has_more flag for a product with more than 128 devices).",
-      "Scope descriptors come from signed heartbeat.scopes, never a server-supplied local path. A discovery candidate and root_id must be previously issued by the same authenticated runner installation.",
-      "Admin baseline import is a separately bounded request: decoded index <= 1 MiB, base64 canonical and SHA-256 verified; maximum body 1.5 MiB. Device wire remains <= 1 MiB.",
-      "latest_observation is an immutable raw signed observation; current_facts is a separately labeled per-group projection with source id/seq/time. No combined snapshot is represented as signed."
+      "Runner registration is local. Heartbeat sends only display metadata and scope IDs. Poll returns one task. Running and terminal receipts use task-ack."
     ]
   },
   "errors": {

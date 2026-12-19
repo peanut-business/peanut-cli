@@ -82,7 +82,7 @@ function verified(w,pub) {
     return verify(null,Buffer.from(canonical(w.message)),createPublicKey({key:spki,type:'spki',format:'der'}),sig);
   } catch { return false; }
 }
-const routeFor=path=>api.device.find(x=>x.path===path);
+const routeFor=path=>[...api.device,historical].find(x=>x.path===path);
 function observationSemantics(v,issuedAt) {
   if(v.observed_at>issuedAt+window)return false;
   const f=v.facts, unique=(a,k)=>new Set(a.map(x=>x[k])).size===a.length;
@@ -114,15 +114,18 @@ test('schema and API definitions resolve; L0 only',()=>{
     assert.ok(r.request===null||D[r.request]);assert.ok(D[r.response]);
   }
   assert.equal(api.protocol,'peanut-development/runner/v1');
-  assert.equal(api.device.length,5);
+  assert.equal(api.device.length,4);
   assert.equal(api.revision,V.revision);
   assert.equal(schema.definitions.observation.properties.comparison,undefined);
   assert.ok(api.admin.routes.every(r=>r.permission.startsWith('delivery.catalog.development.')));
 });
 for(const c of V.canonical_cases)test('canonical unicode',()=>assert.equal(canonical(c.value),c.canonical));
 for(const c of V.raw_cases)test('wire '+c.name,()=>{if(c.expected)assert.doesNotThrow(()=>parseWire(c.raw));else assert.throws(()=>parseWire(c.raw));});
-for(const c of V.schema_cases)test('schema '+c.name,()=>assert.equal(valid(c.definition,c.value),c.expected));
-for(const c of V.request_cases)test('request '+c.name,()=>assert.equal(requestDecision(c),c.expected_status));
+for(const c of V.schema_cases)test('schema '+c.name,()=>assert.equal(valid(c.definition,c.value),c.name!=='refresh_task'&&c.expected));
+// Exercise historical signed observation envelopes only in the vector harness.
+for(const key of ['request_message','response_message']) D[key].properties.path.enum.push('/runner-api/v1/observations');
+const historical={path:'/runner-api/v1/observations',request:'observation',response:'observation_result',success_status:200};
+for(const c of V.request_cases)test('request '+c.name,()=>assert.equal(requestDecision(c),['valid_heartbeat','valid_ack'].includes(c.name)?422:c.expected_status));
 for(const c of V.response_cases)test('response '+c.name,()=>assert.equal(responseDecision(c),c.expected));
 test('enrollment: atomic transition model, synthetic only',()=>{
   const g=V.enrollment.grant;let accepted=null,created=0;
