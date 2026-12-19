@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {valid} from '../lib/runner/wire.js';
 import {heartbeatPayload} from '../lib/runner/l0-loop.js';
-import {resumePreparedServices,verifyPreparedRecoveryPlan} from '../lib/runner/r4.js';
+import {recordPreparedVerification,resumePreparedServices,verifyPreparedRecoveryPlan} from '../lib/runner/r4.js';
 const task={task_id:'task_fixture',binding_id:'binding_fixture',binding_revision:1,root_id:'root_fixture',expires_at:123456,observe_only:false,environment:'development',kind:'dev_adopt_prepared',report_id:'r4_'+'a'.repeat(32),plan_sha256:'b'.repeat(64),source_head:'c'.repeat(40),change_count:1};
 test('prepared adoption wire permits only fixed plan and identity',()=>{
  assert.equal(valid('prepared_adoption_task',task),true);
@@ -18,6 +18,19 @@ test('prepared adoption local configuration is never sent to center',()=>{
  assert.equal(JSON.stringify(b).includes('database_resource'),false);
 });
 
+test('an interruption after locked verification can resume only the proven installation',()=>{
+ const op={task,entered:true,native_verified:false,backup:{source_head:task.source_head,receipt_sha256:'e'.repeat(64)}};
+ const result={status:'adopted',development_plan_sha256:task.plan_sha256,change_count:1,verified_plan_sha256:'d'.repeat(64)};
+ for(const change of [{status:'failed'},{change_count:0},{development_plan_sha256:'c'.repeat(64)},{verified_plan_sha256:null}]) {
+  assert.throws(()=>recordPreparedVerification(op,{...result,...change}),/DEV_LOCAL_PLAN_MISMATCH/);
+  assert.equal(op.native_verified,false);
+ }
+ recordPreparedVerification(op,result);
+ const saved=JSON.parse(JSON.stringify(op));
+ const current={change_count:0,development_plan_sha256:result.verified_plan_sha256};
+ assert.equal(verifyPreparedRecoveryPlan(saved,current),result.verified_plan_sha256);
+ assert.throws(()=>verifyPreparedRecoveryPlan(saved,{...current,change_count:1}),/DEV_LOCAL_RECOVERY_UNVERIFIED/);
+});
 test('prepared recovery must match the verified native plan, not merely zero pending changes',()=>{
  const verified='d'.repeat(64),native={development_plan_sha256:verified,change_count:0};
  const op={task,entered:true,native_verified:true,native_verified_plan_sha256:verified,
