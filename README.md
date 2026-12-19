@@ -547,3 +547,5 @@ execution adapter must qualify separately before any write entry is enabled.
 ### 无迁移组件采用结果核销
 
 仅当原生操作未开始或已明确验证成功、而服务恢复未完成时，停止对应 Runner 后使用 `peanut-runner adoption-reconcile --profile NAME --binding ID --task ID --check` 核对原任务与服务，随后以 `--confirm-plan-sha256 SHA` 替代 `--check` 恢复原运行集合并回执。实际数据库写入结果未知时拒绝此入口，保留维护现场；不得重新执行原采用任务。
+
+For a development Runner that should accept source apply, recovery, and prepared adoption tasks for a single binding, start it with `--dev-local --dev-local-write-binding BINDING_ID`. This option is mutually exclusive with `--dev-local-write`. The bound task still requires the existing local scope and operation-specific checks. Git delivery uses its separate project grant.

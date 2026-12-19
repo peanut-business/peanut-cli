@@ -5,7 +5,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {localScope,discover} from '../lib/runner/l0.js';
 import {qualifyDevLocal} from '../lib/runner/dev-local-policy.js';
-import {heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
+import {bindingWriteAllowed,heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
 import {valid} from '../lib/runner/wire.js';
 import {reconcileGitDelivery} from '../lib/runner/r4.js';
 import {nativeGitFacts,nativeGitFastForward} from '../lib/runner/l0-git.js';
@@ -191,3 +191,44 @@ test('Git reconciliation of outcome_unknown keeps the lock until receipt',
   () => verifyGitReconciliation('outcome_unknown'));
 test('Git reconciliation of staged_pending preserves the index until operator cleanup',
   () => verifyGitReconciliation('staged_pending'));
+
+test('single binding pins root and revision even across tasks in the same poll', () => {
+  const id = 'binding_' + 'a'.repeat(32);
+  const grant = {id, root_id:'root-a', revision:2};
+  const task = {binding_id:id, root_id:'root-a', binding_revision:2};
+  const bindings = {[id]:{root_id:'root-a', revision:2}};
+  assert.equal(bindingWriteAllowed(task, grant, bindings), true);
+  assert.equal(bindingWriteAllowed(task, undefined, bindings), false);
+  assert.equal(bindingWriteAllowed(task, grant, {}), false);
+  for (const change of [{binding_id:'binding_'+'b'.repeat(32)}, {root_id:'root-b'}, {binding_revision:3}]) {
+    assert.equal(bindingWriteAllowed({...task,...change}, grant, bindings), false);
+  }
+  bindings[id].revision++;
+  assert.equal(bindingWriteAllowed(task, grant, bindings), false);
+  assert.equal(bindingWriteAllowed({...task,binding_revision:3}, grant, bindings), false);
+  bindings[id] = {root_id:'root-b', revision:2};
+  assert.equal(bindingWriteAllowed(task, grant, bindings), false);
+});
+
+test('binding write flag requires explicit local mode and excludes global writes', () => {
+  const id = 'binding_' + 'a'.repeat(32);
+  for (const args of [[id], ['bad','--dev-local'], [id,'--dev-local','--dev-local-write']]) {
+    const result = spawnSync(process.execPath, ['bin/peanut-runner.js','start','--dev-local-write-binding',...args], {encoding:'utf8'});
+    assert.equal(result.status, 1);
+    assert.match(result.stderr,/ARGUMENT_INVALID/);
+  }
+});
+
+test('single binding suppresses unrelated Git and adoption grants',()=>{
+  const v = {
+    scopes:['a','b'].map(scope_id=>({scope_id,label:scope_id,dev_local:true,prepared_adoption:{},git_delivery:true})),
+    bindings:{selected:{root_id:'root-a'}},
+    candidates:[{candidate:{root_id:'root-a'},scope_id:'a'}]
+  };
+  const h = heartbeatPayload(v,'0.3.19',[],true,false,'selected');
+  assert.equal(h.scopes[0].prepared_adoption,true);
+  assert.equal(h.scopes[1].prepared_adoption,undefined);
+  assert.equal(h.scopes[1].git_delivery,undefined);
+  assert.equal(h.capabilities.includes('dev_apply_upgrade'),true);
+  assert.equal(heartbeatPayload(v,'0.3.19',[],true,false,'missing').capabilities.includes('dev_apply_upgrade'),false);
+});
