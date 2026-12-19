@@ -11,7 +11,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex');
 test('source preflight exposes only bounded recovery blocker codes without protected paths',()=>{
  const before={manifest:{files:[]}};
  assert.equal(devSourceBlocker({actions:[{path:'app/a.php'}]},before),null);
- assert.equal(devSourceBlocker({identity:{application_config:{'server/config/local/peanut.php':{present:true}}},actions:[]},before),'protected_recovery_required');
+ assert.equal(devSourceBlocker({identity:{application_config:{'server/config/local/peanut.php':{present:true}}},actions:[]},before),'protected_config');
  assert.equal(devSourceBlocker({actions:[{path:'.env'}]},before),'recovery_path_denied');
  assert.equal(devSourceBlocker({actions:[{path:'app/a.php',conflict:true}]},before),'plan_mismatch');
 });
