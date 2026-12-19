@@ -232,3 +232,25 @@ test('single binding suppresses unrelated Git and adoption grants',()=>{
   assert.equal(h.capabilities.includes('dev_apply_upgrade'),true);
   assert.equal(heartbeatPayload(v,'0.3.19',[],true,false,'missing').capabilities.includes('dev_apply_upgrade'),false);
 });
+
+test('a finite set of pins admits only exact live revisions and never widens on expiry', () => {
+  const ids = ['a','b','c'];
+  const pins = ids.slice(0,2).map(id => ({id,root_id:id,revision:1}));
+  const bindings = Object.fromEntries(ids.map(id => [id,{root_id:id,revision:1}]));
+  const v = {
+    bindings,
+    candidates:ids.map(id => ({candidate:{root_id:id},scope_id:id})),
+    scopes:ids.map(id => ({scope_id:id,label:id,dev_local:true,git_delivery:true,prepared_adoption:{}})),
+  };
+  const task = id => ({binding_id:id,root_id:id,binding_revision:1});
+  assert.deepEqual(ids.map(id=>bindingWriteAllowed(task(id),pins,bindings)),[true,true,false]);
+  assert.equal(bindingWriteAllowed({...task('a'),root_id:'b'},pins,bindings),false);
+  bindings.b.revision++;
+  assert.equal(bindingWriteAllowed(task('b'),pins,bindings),false);
+  assert.equal(bindingWriteAllowed(task('a'),pins,bindings),true);
+  const active = heartbeatPayload(v,'0.3.22',[],true,false,['a','b']);
+  assert.deepEqual(active.scopes.map(row=>!!row.prepared_adoption),[true,true,false]);
+  const stale = heartbeatPayload(v,'0.3.22',[],true,false,[]);
+  assert.equal(stale.capabilities.includes('dev_apply_upgrade'),false);
+  assert.equal(stale.capabilities.includes('dev_git_delivery'),false);
+});
