@@ -16,7 +16,7 @@ import {cycle,heartbeatPayload} from '../lib/runner/l0-loop.js';
 import {r4Command,r5LocalReadiness,reconcileUnstarted,reconcileGitDelivery,reconcilePreparedAdoption,psmLocalServices} from '../lib/runner/r4.js';
 
 const args=process.argv.slice(2),command=args.shift()??'help',opts={};
-for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--dev-local-write-binding','--instances-stdin','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths','--task','--execution-id','--check','--path','--review-sha256','--git-delivery','--git-origin','--confirm-head','--restart','--backup-dir','--database-resource'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--instances-stdin','--check','--git-delivery','--restart'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
+for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--dev-local-write-binding','--instances-stdin','--release-maintenance','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths','--task','--execution-id','--check','--path','--review-sha256','--git-delivery','--git-origin','--confirm-head','--restart','--backup-dir','--database-resource'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--release-maintenance','--instances-stdin','--check','--git-delivery','--restart'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
 const profile=opts['--profile']??'default',dir=profileDir(profile),socket=path.join(dir,'runner.sock');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const version=pkg.version;
@@ -63,7 +63,7 @@ async function main(){
   if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL [--dev-local [--git-delivery [--git-origin OWNER/REPO]] [--backup-dir PATH --database-resource ID]] | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. Git: git-review --binding ID (local-only reviewed file metadata and snapshot digest). Local PSM: psm-services --binding ID [--restart | --backup-dir PATH --database-resource ID]. R5: write-readiness --binding ID. No apply command.');return;}
   if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness','reconcile-unstarted','git-review','git-reconcile','adoption-reconcile','psm-services'].includes(command))fail('COMMAND_UNSUPPORTED');
   if(process.platform!=='win32'&&Buffer.byteLength(socket)>103)fail('RUNNER_SOCKET_PATH_TOO_LONG');
-  const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground','--dev-local','--dev-local-write','--dev-local-write-binding'],'scope-add':['--profile','--root','--label','--dev-local','--git-delivery','--git-origin','--backup-dir','--database-resource'],'scope-remove':['--profile','--scope-id']};
+  const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground','--dev-local','--dev-local-write','--dev-local-write-binding'],'scope-add':['--profile','--root','--label','--dev-local','--git-delivery','--git-origin','--backup-dir','--database-resource','--release-maintenance'],'scope-remove':['--profile','--scope-id']};
   accepted['reconcile-unstarted']=['--profile','--binding','--task','--execution-id','--confirm-plan-sha256','--check'];
   accepted['git-review']=['--profile','--binding','--path','--review-sha256'];
   accepted['git-reconcile']=['--profile','--binding','--task','--check','--confirm-head'];
@@ -113,7 +113,9 @@ async function main(){
   }
   if(opts['--dev-local-write']===true&&opts['--dev-local']!==true)fail('ARGUMENT_INVALID');
   const writeBinding=opts['--dev-local-write-binding'];
-  if(writeBinding!==undefined&&(!/^binding_[a-f0-9]{32}$/.test(writeBinding)||
+  const bindingIds = writeBinding?.split(',');
+  if (bindingIds && (bindingIds.length > 32 || new Set(bindingIds).size !== bindingIds.length ||
+    bindingIds.some(id => !/^binding_[a-f0-9]{32}$/.test(id)) ||
     opts['--dev-local']!==true||opts['--dev-local-write']===true))fail('ARGUMENT_INVALID');
 
   if(['analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight'].includes(command)){
@@ -137,13 +139,14 @@ async function main(){
         if(scope.dev_local!==true||opts['--git-origin']!==undefined&&!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(opts['--git-origin']))fail('ARGUMENT_INVALID');
         scope.git_delivery=true;if(opts['--git-origin'])scope.git_origin=opts['--git-origin'];
       }else if(opts['--git-origin']!==undefined)fail('ARGUMENT_INVALID');
-      if(opts['--backup-dir']!==undefined||opts['--database-resource']!==undefined){
+      if(opts['--backup-dir']!==undefined||opts['--database-resource']!==undefined||opts['--release-maintenance']){
         const backup=opts['--backup-dir'],resource=opts['--database-resource'];
         if(scope.dev_local!==true||!backup||!path.isAbsolute(backup)||fs.realpathSync(backup)!==backup||
           !/^[-a-zA-Z0-9_.]{1,128}$/.test(resource??'')||backup===scope.root||backup.startsWith(scope.root+path.sep))fail('ARGUMENT_INVALID');
         const st=fs.lstatSync(backup);
         if(!st.isDirectory()||st.uid!==process.getuid()||(st.mode&0o777)!==0o700)fail('ARGUMENT_INVALID');
         scope.prepared_adoption={backup_dir:backup,database_resource:resource};
+        if (opts['--release-maintenance']) scope.prepared_adoption.release_maintenance=true;
       }
       const existing=l0.scopes.findIndex(x=>x.scope_id===scope.scope_id);
       if(existing<0){if(l0.scopes.length>=32)fail('SCOPE_LIMIT');l0.scopes.push(scope);}else l0.scopes[existing]=scope;
@@ -188,9 +191,12 @@ async function main(){
     for(let i=0;i<20;i++){await sleep(150);const started=await control('status');if(started){out({running:true,dev_local:started.dev_local===true,dev_local_write:started.dev_local_write===true,write_binding:started.write_binding});return;}}
     fail('RUNNER_START_UNVERIFIED');
   }
-  const approvedBinding = writeBinding ? readL0(dir,v).bindings[writeBinding] : undefined;
-  if (writeBinding && !approvedBinding) fail('R4_BINDING_UNKNOWN');
-  const grant = approvedBinding && {id:writeBinding,root_id:approvedBinding.root_id,revision:approvedBinding.revision};
+  const bindings = bindingIds && readL0(dir,v).bindings;
+  const grant = bindingIds?.map(id => {
+    const binding = bindings[id];
+    if (!binding) fail('R4_BINDING_UNKNOWN');
+    return {id, root_id:binding.root_id, revision:binding.revision};
+  });
   ensureDir(dir);
   // Refuse stale endpoints: do not unlink arbitrary socket paths or kill a PID.
   // A clean shutdown unlinks its own Unix socket. A crash requires explicit local cleanup.
