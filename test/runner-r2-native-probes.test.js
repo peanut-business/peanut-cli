@@ -88,6 +88,15 @@ test('real loopback listener probe reports exact pid; runtime installation remai
   const scope=localScope(root,'fixture root'),row=discover([scope],[scope.scope_id])[0],groups=collect(row,[scope]),f=groups.services.entries[0];
   assert.equal(groups.services.state,'observed');assert.equal(f.listener_state,'listening');assert.equal(f.pid,process.pid);
   assert.equal(f.identity_state,'mismatch');assert.equal(f.runtime_installation_state,'unverified');
+  for (const [access, role, directory] of [['tenant_admin','admin','web'], ['platform','platform','platform']]) {
+    fs.mkdirSync(path.join(root,directory));
+    const listener = {stable_resource_id:'fixture-vite',service_type:'Vite',port:server.address().port,
+      access_urls:{[access]:'https://fixture.test/'}};
+    fs.writeFileSync(path.join(root,'resources/project-resources.json'),JSON.stringify({resources:{local_listeners:[listener]}}));
+    const observed = collect(row,[scope]).services.entries[0];
+    assert.equal(observed.role,role);
+    assert.equal(observed.identity_state,'mismatch');
+  }
  }finally{await new Promise(resolve=>server.close(resolve));fs.rmSync(root,{recursive:true,force:true});}
 });
 test('strict Git maintenance qualification refuses hidden and interrupted state',()=>{

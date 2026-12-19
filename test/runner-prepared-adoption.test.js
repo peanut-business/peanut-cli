@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {valid} from '../lib/runner/wire.js';
 import {heartbeatPayload} from '../lib/runner/l0-loop.js';
-import {verifyPreparedRecoveryPlan} from '../lib/runner/r4.js';
+import {resumePreparedServices,verifyPreparedRecoveryPlan} from '../lib/runner/r4.js';
 const task={task_id:'task_fixture',binding_id:'binding_fixture',binding_revision:1,root_id:'root_fixture',expires_at:123456,observe_only:false,environment:'development',kind:'dev_adopt_prepared',report_id:'r4_'+'a'.repeat(32),plan_sha256:'b'.repeat(64),source_head:'c'.repeat(40),change_count:1};
 test('prepared adoption wire permits only fixed plan and identity',()=>{
  assert.equal(valid('prepared_adoption_task',task),true);
@@ -38,6 +38,24 @@ import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
 import {verifyDevelopmentBackup} from '../lib/runner/development-backup.js';
+test('service resumption excludes uncertain writes, expired grants and terminal receipts',async()=>{
+ const dir=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'peanut-resume-')));
+ const active={...task,task_id:'task_'+'a'.repeat(32),expires_at:Math.floor(Date.now()/1000)+300};
+ const file=path.join(dir,'dev-operation-'+active.task_id+'.json');
+ try{
+  const pending={task:active,original_services:[{}],entered:true,native_verified:true};
+  for(const op of [{...pending,native_verified:false},{...pending,result:{phase:'maintenance_required'}},
+    {...pending,reconciliation:{}},{...pending,task:{...active,binding_revision:2}}]){
+   fs.writeFileSync(file,JSON.stringify(op),{mode:0o600});
+   await resumePreparedServices(active,dir,{},true);
+   assert.deepEqual(JSON.parse(fs.readFileSync(file)),op);
+  }
+  fs.writeFileSync(file,JSON.stringify(pending));
+  await resumePreparedServices(active,dir,{},false);
+  await resumePreparedServices({...active,expires_at:1},dir,{},true);
+  await assert.rejects(resumePreparedServices(active,dir,{},true));
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
 test('recovery refuses modified, missing or linked backup artifacts',()=>{
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'peanut-backup-test-')));
  const dir=path.join(root,'paired-fixture');fs.mkdirSync(dir,{mode:0o700});
@@ -48,14 +66,15 @@ test('recovery refuses modified, missing or linked backup artifacts',()=>{
    fs.writeFileSync(path.join(dir,n),n,{mode:0o600});
    artifacts[n]={bytes:Buffer.byteLength(n),mode:0o600,sha256:sha(n)};
   }
-  const receipt=JSON.stringify({status:'snapshot_verified',source_head:'a'.repeat(40),database:{tables:1},artifacts});
+  const receipt=JSON.stringify({status:'snapshot_verified',source_head:'a'.repeat(40),database:{tables:1,resource_id:'fixture'},artifacts});
   fs.writeFileSync(path.join(dir,'receipt.json'),receipt,{mode:0o600});
   const backup={output:dir,receipt_sha256:sha(receipt),source_head:'a'.repeat(40),tables:1,artifacts};
-  assert.equal(verifyDevelopmentBackup(backup,root).status,'snapshot_verified');
+  assert.equal(verifyDevelopmentBackup(backup,root,'fixture').status,'snapshot_verified');
+  assert.throws(()=>verifyDevelopmentBackup(backup,root,'other'),/DEVELOPMENT_BACKUP_FAILED/);
   const db=path.join(dir,'database.sql');
-  fs.writeFileSync(db,'tampered');assert.throws(()=>verifyDevelopmentBackup(backup,root),/DEVELOPMENT_BACKUP_FAILED/);
-  fs.unlinkSync(db);assert.throws(()=>verifyDevelopmentBackup(backup,root));
+  fs.writeFileSync(db,'tampered');assert.throws(()=>verifyDevelopmentBackup(backup,root,'fixture'),/DEVELOPMENT_BACKUP_FAILED/);
+  fs.unlinkSync(db);assert.throws(()=>verifyDevelopmentBackup(backup,root,'fixture'));
   fs.symlinkSync(path.join(dir,'source.tar.gz'),db);
-  assert.throws(()=>verifyDevelopmentBackup(backup,root),/DEVELOPMENT_BACKUP_FAILED/);
+  assert.throws(()=>verifyDevelopmentBackup(backup,root,'fixture'),/DEVELOPMENT_BACKUP_FAILED/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
