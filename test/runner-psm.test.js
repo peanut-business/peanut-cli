@@ -106,3 +106,16 @@ test('recovery refuses changed PSM targets and originally stopped service now ru
   await assert.rejects(psmRestoreOriginal(f.call,f.root,f.registry,before,{probe:f.probe,wait:async()=>{}}),/PSM_TARGET_CHANGED/);
   assert.equal(f.actions.length,count);
 }));
+
+test('central web services require the registered UUID, directory and port',()=>fixture(f=>{
+  f.registry.resources.local_listeners = [
+    {environment:'central-web-development',id:'api',database:'db',working_directory:'server',port:5020,service_manager_service_id:f.php.id},
+    {environment:'central-web-development',api:'api',port:5173,service_manager_service_id:f.web.id}
+  ];
+  const select = () => selectPsmServices(f.root,f.registry,f.workspace);
+  assert.throws(select,/PSM_TARGET_AMBIGUOUS/);
+  f.env.services = [f.php,f.web,f.unrelated];
+  assert.equal(select()[0].serviceID,f.php.id);
+  f.registry.resources.local_listeners[1].service_manager_service_id=f.unrelated.id;
+  assert.throws(select,/PSM_TARGET_UNVERIFIED/);
+}));

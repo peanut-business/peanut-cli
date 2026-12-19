@@ -57,7 +57,7 @@ async function hiddenCode(prompt){
 }
 async function heartbeat(v){
   const running=await control('status');
-  return send(v,'heartbeat',heartbeatPayload(readL0(dir,v),version,[],running?.dev_local===true,running?.dev_local_write===true));
+  return send(v,'heartbeat',heartbeatPayload(readL0(dir,v),version,[],running?.dev_local===true,running?.dev_local_write===true,running?.write_binding));
 }
 async function main(){
   if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL [--dev-local [--git-delivery [--git-origin OWNER/REPO]] [--backup-dir PATH --database-resource ID]] | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. Git: git-review --binding ID (local-only reviewed file metadata and snapshot digest). Local PSM: psm-services --binding ID [--restart | --backup-dir PATH --database-resource ID]. R5: write-readiness --binding ID. No apply command.');return;}
@@ -74,7 +74,7 @@ async function main(){
     const state=load(dir);if(state?.state!=='active')fail('DEVICE_NOT_PAIRED');
     if((opts['--restart']===true||opts['--backup-dir']!==undefined)&&fs.existsSync(socket)){
       const current=await control('status');
-      if(!current||current.dev_local_write===true)fail('RUNNER_ALREADY_RUNNING');
+      if(!current||current.dev_local_write===true||current.write_binding)fail('RUNNER_ALREADY_RUNNING');
     }
     const result=await psmLocalServices(opts,dir,state);out(result);
     if(!['observed','restarted','backup_verified'].includes(result.status))process.exitCode=1;
@@ -190,6 +190,7 @@ async function main(){
   }
   const approvedBinding = writeBinding ? readL0(dir,v).bindings[writeBinding] : undefined;
   if (writeBinding && !approvedBinding) fail('R4_BINDING_UNKNOWN');
+  const grant = approvedBinding && {id:writeBinding,root_id:approvedBinding.root_id,revision:approvedBinding.revision};
   ensureDir(dir);
   // Refuse stale endpoints: do not unlink arbitrary socket paths or kill a PID.
   // A clean shutdown unlinks its own Unix socket. A crash requires explicit local cleanup.
@@ -209,11 +210,7 @@ async function main(){
     while(!stopping){
       try{const current=load(dir);if(current?.state!=='active'||current.runner_id!==v.runner_id)break;
         const heartbeatDue=Date.now()-lastHeartbeat>=30000;
-        const activeBinding = writeBinding ? readL0(dir,current).bindings[writeBinding] : undefined;
-        const authorizedBinding = activeBinding &&
-          activeBinding.root_id === approvedBinding.root_id &&
-          activeBinding.revision === approvedBinding.revision ? writeBinding : undefined;
-        await cycle(current,dir,version,{heartbeatDue,devLocal:opts['--dev-local']===true,devLocalWrite:opts['--dev-local-write']===true,writeBinding:authorizedBinding});if(heartbeatDue)lastHeartbeat=Date.now();last='active';delay=9000+Math.floor(Math.random()*2001);
+        await cycle(current,dir,version,{heartbeatDue,devLocal:opts['--dev-local']===true,devLocalWrite:opts['--dev-local-write']===true,grant});if(heartbeatDue)lastHeartbeat=Date.now();last='active';delay=9000+Math.floor(Math.random()*2001);
       }catch(e){if(e.message==='DEVICE_AUTH_DENIED'||e.message==='DEVICE_REVOKED'){last='denied';break;}lastHeartbeat=0;last='offline';delay=Math.min(300000,Math.max(1000,delay*2));}
       for(let i=0;i<delay&&!stopping;i+=250)await sleep(Math.min(250,delay-i));
     }
