@@ -15,7 +15,7 @@ import {cycle} from '../lib/runner/l0-loop.js';
 
 const args=process.argv.slice(2),command=args.shift()??'help',opts={};
 const target=['add','remove'].includes(command)?args.shift():null;
-const flags={login:['--origin','--tenant','--grant','--name','--ca-cert'],add:['--name'],start:['--foreground']};
+const flags={login:['--origin','--tenant','--grant','--name','--ca-cert'],add:['--name'],start:['--foreground','--github-auth']};
 for(let i=0;i<args.length;i++){
   const key=args[i];
   if(!['--profile',...(flags[command]??[])].includes(key)||Object.hasOwn(opts,key))fail('ARGUMENT_INVALID');
@@ -62,7 +62,7 @@ async function hiddenCode(prompt){
 }
 async function main(){
   if(command==='help'||command==='--help'){
-    console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--ca-cert FILE]\npeanut-runner add PATH [--name NAME] | list | remove NAME_OR_PATH\npeanut-runner start | stop | status   [--profile NAME]');
+    console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--ca-cert FILE]\npeanut-runner add PATH [--name NAME] | list | remove NAME_OR_PATH\npeanut-runner start [--github-auth gh|anonymous] | stop | status   [--profile NAME]');
     return;
   }
   if(!['login','add','list','remove','start','stop','status'].includes(command))fail('COMMAND_UNSUPPORTED');
@@ -99,9 +99,15 @@ async function main(){
     }));
     return;
   }
+  const githubAuth=opts['--github-auth'];
+  if(githubAuth && !['gh','anonymous'].includes(githubAuth))fail('ARGUMENT_INVALID');
   if(!opts['--foreground']){
-    if(await control('status')){out({running:true,already_running:true});return;}
-    const child=spawn(process.execPath,[...process.execArgv.filter(flag=>flag==='--use-system-ca'),fileURLToPath(import.meta.url),'start','--profile',profile,'--foreground'],{detached:true,stdio:'ignore'});
+    if(await control('status')){
+      if(githubAuth)fail('RUNNER_ALREADY_RUNNING');
+      out({running:true,already_running:true});return;
+    }
+    const child=spawn(process.execPath,[...process.execArgv.filter(flag=>flag==='--use-system-ca'),fileURLToPath(import.meta.url),'start','--profile',profile,'--foreground',
+      ...(githubAuth?['--github-auth',githubAuth]:[])],{detached:true,stdio:'ignore'});
     child.unref();
     for(let i=0;i<20;i++){await sleep(150);if(await control('status')){out({running:true});return;}}
     fail('RUNNER_START_UNVERIFIED');
@@ -122,6 +128,8 @@ async function main(){
   const stop=()=>{stopping=true;};process.once('SIGTERM',stop);process.once('SIGINT',stop);
   let delay=1000,lastHeartbeat=0;
   try{
+    if(githubAuth && githubAuth!==v.github_auth)save(dir,{...v,github_auth:githubAuth});
+    process.env.PEANUT_GITHUB_AUTH=githubAuth??v.github_auth??'anonymous';
     while(!stopping){
       try{const current=load(dir);if(current?.state!=='active'||current.runner_id!==v.runner_id)break;
         const heartbeatDue=Date.now()-lastHeartbeat>=30000;
