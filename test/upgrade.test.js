@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixture, archive, officialFixture } from './helpers/template-fixture.js';
 import { createProject } from '../lib/create-project.js';
-import { cachePublishedTemplateInput, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject, supportsExecutionBatches, inspectUnstartedExecution } from '../lib/upgrade-project.js';
+import { cachePublishedTemplateInput, hasUnsettledExecution, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject, supportsExecutionBatches, inspectUnstartedExecution } from '../lib/upgrade-project.js';
 import { readTemplateArchive, validateTemplatePackage } from '../lib/template-package.js';
 import { sha256 } from '../lib/protocol.js';
 
@@ -559,6 +559,23 @@ test('upgrade --yes runs plan, apply and verify automatically only when ready an
     }
 });
 
+
+test('native journal keeps an unverified legacy apply isolated from later batches', t => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-')));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const ledger = path.join(root, '.peanut/upgrades/ledger.ndjson');
+    fs.mkdirSync(path.dirname(ledger), {recursive: true});
+    const append = row => fs.appendFileSync(ledger, JSON.stringify(row) + '\n');
+    append({candidate:'old', operation:'apply', status:'applied'});
+    append({candidate:'new', operation:'verify', status:'verified'});
+    append({candidate:'old', execution_id:'other', operation:'verify', status:'verified'});
+    append({candidate:'old', operation:'preflight', status:'ready'});
+    assert.equal(hasUnsettledExecution(root), true);
+    append({candidate:'old', operation:'recover', status:'recovered'});
+    assert.equal(hasUnsettledExecution(root), false);
+    fs.appendFileSync(ledger, '{');
+    assert.throws(() => hasUnsettledExecution(root), /JOURNAL_INCOMPLETE/);
+});
 
 test('native journal hint never restarts a started plan and never claims live source verified',()=>{
  const sha='a'.repeat(64),identity='b'.repeat(64),plan={candidate:'scaffold-'+sha.slice(0,24),plan_sha256:'sha256:'+sha};
