@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -240,4 +241,46 @@ test('failed staged check preserves changes rather than automatically resetting'
   assert.equal(gitRun(root,['rev-parse','HEAD']),head);
   assert.equal(gitRun(root,['diff','--cached','--name-only']),'code.txt');
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('verified upgrade directory binds every member and requires explicit selection', () => {
+  const root = fs.realpathSync(fs.mkdtempSync('/tmp/peanut-git-baseline-'));
+  const group = '.peanut/scaffold-baseline';
+  const oldFile = group + '/1.0.0/files/icon.ico';
+  const newFile = group + '/1.0.1/files/icon.ico';
+  const write = (name, data) => {
+    fs.mkdirSync(path.dirname(path.join(root, name)), {recursive:true});
+    fs.writeFileSync(path.join(root, name), data);
+  };
+  try {
+    gitRun(root,['init','-b','dev']);
+    gitRun(root,['config','user.name','Fixture']);
+    gitRun(root,['config','user.email','fixture@example.test']);
+    write(oldFile, Buffer.from([0,1]));
+    gitRun(root,['add',oldFile]);
+    gitRun(root,['commit','-m','old baseline']);
+    fs.rmSync(path.join(root,group),{recursive:true});
+    const contents = Buffer.from([0,2]);
+    write(newFile, contents);
+    write('unrelated.txt','keep');
+    const verify = () => new Map([
+      [oldFile,{present:false,sha256:null,mode:null}],
+      [newFile,{present:true,sha256:createHash('sha256').update(fs.readFileSync(path.join(root,newFile))).digest('hex'),mode:0o644}],
+    ]);
+    assert.throws(() => nativeGitReview(root));
+    write(group+'/unknown.txt','unexpected');
+    assert.throws(() => nativeGitReview(root,verify));
+    fs.unlinkSync(path.join(root,group,'unknown.txt'));
+    const review = nativeGitReview(root,verify);
+    const intent = {confirm:true, review_sha256:review.review_sha256, paths:[group], message:'Apply baseline'};
+    assert.equal(nativeGitCommit(root,{...intent,paths:['unrelated.txt']},verify).phase,'blocked_no_change');
+    write(newFile,Buffer.from([0,3]));
+    assert.equal(nativeGitCommit(root,intent,verify).code,'DEV_GIT_REVIEW_CHANGED');
+    write(newFile,contents);
+    assert.equal(nativeGitCommit(root,intent,verify).phase,'committed');
+    assert.equal(gitRun(root,['status','--porcelain']),'?? unrelated.txt');
+  } finally {
+    fs.rmSync(root,{recursive:true,force:true});
+  }
 });
