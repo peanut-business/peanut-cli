@@ -1609,6 +1609,8 @@
                 "TIMEOUT",
                 "UNVERIFIED",
                 "OFFLINE",
+                "BACKUP_EVENT_DENIED",
+                "BACKUP_CHECK_FAILED",
                 "IDENTITY_MISMATCH"
               ]
             }
@@ -2964,6 +2966,8 @@
                 "TIMEOUT",
                 "UNVERIFIED",
                 "OFFLINE",
+                "BACKUP_EVENT_DENIED",
+                "BACKUP_CHECK_FAILED",
                 "IDENTITY_MISMATCH"
               ]
             },

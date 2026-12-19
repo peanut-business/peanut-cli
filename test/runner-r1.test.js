@@ -3,7 +3,27 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {sign} from 'node:crypto';
+import {sign, X509Certificate} from 'node:crypto';
+import {rootCertificates} from 'node:tls';
+import {centerTransport} from '../lib/runner/wire.js';
+
+test('custom trust is limited to the paired HTTPS test origin', async () => {
+  const origin = 'https://center.test';
+  const pem = new X509Certificate(rootCertificates[0]).toString();
+  const state = {origin, center_ca: {origin, pem}};
+  assert.equal(centerTransport({origin}), fetch);
+  for (const value of ['http://center.test', 'https://center.test.example.org']) {
+    assert.throws(() => centerTransport({origin:value, center_ca:{origin:value,pem}}), /CENTER_/);
+  }
+  assert.throws(() => centerTransport({...state, origin:'https://other.test'}), /CENTER_CA_INVALID/);
+  for (const invalid of ['invalid', pem + '\n' + pem]) {
+    assert.throws(() => centerTransport({origin, center_ca:{origin,pem:invalid}}), /CENTER_CA_INVALID/);
+  }
+  const send = centerTransport(state);
+  for (const url of ['https://other.test', 'https://center.test:8443', 'https://user@center.test']) {
+    await assert.rejects(send(url, {}), /CENTER_CA_INVALID/);
+  }
+});
 import {sha256} from '../lib/protocol.js';
 import {canonical,parseWire,verifySignature,acceptResponse,makeRequest,identity,valid,origin,keyId} from '../lib/runner/wire.js';
 import {ensureDir,save,load,pending,publicState} from '../lib/runner/state.js';
