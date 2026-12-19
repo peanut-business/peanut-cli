@@ -20,6 +20,17 @@ peanut-runner stop
 在交付中心核对应用，预演并执行升级。请自行管理服务启停。工作区有未提交改动时先在本地处理。
 代码恢复后按旧锁重新安装依赖。迁移失败请核对任务中返回的 SQL 路径，代码恢复不会回滚数据库。
 
+GitHub 发行查询默认匿名。要让开发 Runner 使用运行账户已有的 GitHub CLI 登录，停掉该 profile 后配置一次：
+
+```sh
+peanut-runner stop --profile dev
+peanut-runner start --profile dev --github-auth gh
+```
+
+后续直接运行 `peanut-runner start --profile dev`。恢复匿名时，停止后用 `--github-auth anonymous` 启动一次。
+独立运行 CLI 时可以用 `PEANUT_GITHUB_AUTH=gh peanut upgrade --check` 临时开启。
+如需重新登录，请在 Runner 的运行账户下执行 `gh auth login --hostname github.com`，Git 协议保留 SSH。
+
 ## 发布自动化与脚手架能力协商
 
 当前实现扩展既有入口，不另建发布服务。以下功能要求 CLI 与目标脚手架分别包含相应实现；源码 `dev` 已支持不等于 npm/GitHub 已发行或目标 APP 已升级，使用前读取 `peanut --version`、`peanut help release` 和应用的工具协议声明。
