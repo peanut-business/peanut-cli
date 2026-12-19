@@ -2450,6 +2450,11 @@
               "key": {
                 "type": "string"
               },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
               "version": {
                 "type": "string"
               }
