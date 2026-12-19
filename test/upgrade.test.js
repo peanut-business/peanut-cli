@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { fixture, archive, officialFixture } from './helpers/template-fixture.js';
 import { createProject } from '../lib/create-project.js';
-import { cachePublishedTemplateInput, hasUnsettledExecution, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject, supportsExecutionBatches, inspectUnstartedExecution } from '../lib/upgrade-project.js';
+import { cachePublishedTemplateInput, inspectExecution, hasUnsettledExecution, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject, supportsExecutionBatches, inspectUnstartedExecution } from '../lib/upgrade-project.js';
 import { readTemplateArchive, validateTemplatePackage } from '../lib/template-package.js';
 import { sha256 } from '../lib/protocol.js';
 
@@ -609,7 +609,11 @@ test('explicit authorization binds a separate snapshot using the pinned publishe
  const engine=Buffer.from(`<?php
 $o=[];foreach(array_slice($argv,2) as $arg){[$k,$v]=explode('=',substr($arg,2),2);$o[$k]=$v;}
 $command=$argv[1];
-if($command==='capabilities'){echo json_encode(['protocol'=>'peanut.scaffold-upgrade-capabilities.v1','execution_batches'=>true]);exit(0);}
+if($command==='capabilities'){echo json_encode(['protocol'=>'peanut.scaffold-upgrade-capabilities.v1','execution_batches'=>true,'execution_inspection'=>true]);exit(0);}
+if($command==='inspect-admission'){
+ $plan=json_decode(file_get_contents($o['plan']),true);
+ echo json_encode(['candidate'=>$plan['candidate'],'status'=>'settled']);exit(0);
+}
 $root=$o['project-root'];
 file_put_contents($root.'/consumer-calls.jsonl',json_encode([$command,$o])."\\n",FILE_APPEND);
 if($command==='template-plan'){
@@ -629,6 +633,7 @@ file_put_contents($root.'/'.$plan['plan_path'],json_encode($plan));echo json_enc
  const app=JSON.parse(fs.readFileSync(manifest));app.template.version='5.0.1';fs.writeFileSync(manifest,JSON.stringify(app));
  const planned=await upgradeProject({path:root,ref:'v5.0.2',plan:true},f.fetcher);
  assert.equal(supportsExecutionBatches(root,planned.plan_path),true);
+ assert.equal(inspectExecution(root,planned.plan_path,'php'),'settled');
  const before=fs.readFileSync(planned.plan_path),executionId='exec_'+'a'.repeat(32),opts={path:root,authorizePlan:planned.plan_path,executionId,confirmPlanSha256:planned.plan.plan_sha256};
  const stateDir=path.join(root,'.peanut/upgrades'),ledger=path.join(stateDir,'ledger.ndjson');
  for(const name of ['product.lock','project.lock'])fs.writeFileSync(path.join(stateDir,name),'',{mode:0o600});
