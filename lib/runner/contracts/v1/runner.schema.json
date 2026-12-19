@@ -14,476 +14,6 @@
     }
   ],
   "definitions": {
-    "git_diff_selection": {
-      "type": "object",
-      "properties": {
-        "original_task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "review_sha256": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        },
-        "path": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512,
-          "pattern": "^[^\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
-        },
-        "confirm": {
-          "const": true
-        }
-      },
-      "required": [
-        "original_task_id",
-        "review_sha256",
-        "path",
-        "confirm"
-      ],
-      "additionalProperties": false
-    },
-    "git_diff": {
-      "type": "object",
-      "properties": {
-        "path": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 512,
-          "pattern": "^[^\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
-        },
-        "staged": {
-          "type": "string",
-          "maxLength": 16384
-        },
-        "worktree": {
-          "type": "string",
-          "maxLength": 16384
-        }
-      },
-      "required": [
-        "path",
-        "staged",
-        "worktree"
-      ],
-      "additionalProperties": false
-    },
-    "admin_git_review_request": {
-      "type": "object",
-      "properties": {
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expected_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "diff_selection": {
-          "$ref": "#/definitions/git_diff_selection"
-        }
-      },
-      "required": [
-        "request_id",
-        "expected_revision"
-      ],
-      "additionalProperties": false
-    },
-    "admin_git_review_result": {
-      "type": "object",
-      "properties": {
-        "diff": {"$ref": "#/definitions/git_diff"},
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "state": {
-          "enum": [
-            "queued",
-            "accepted",
-            "complete",
-            "partial",
-            "failed",
-            "expired",
-            "unknown"
-          ]
-        },
-        "review": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/git_review"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "completed_at": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "task_id",
-        "state",
-        "review",
-        "completed_at"
-      ],
-      "additionalProperties": false
-    },
-    "git_delivery_intent": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "action": {
-              "const": "commit"
-            },
-            "confirm": {
-              "const": true
-            },
-            "head": {
-              "type": "string",
-              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-            },
-            "original_task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "review_sha256": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-            },
-            "paths": {
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 128,
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512,
-                "pattern": "^[^\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
-              }
-            },
-            "message": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200,
-              "pattern": "^[^\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
-            }
-          },
-          "required": [
-            "action",
-            "confirm",
-            "head",
-            "original_task_id",
-            "review_sha256",
-            "paths",
-            "message"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "action": {
-              "const": "fetch"
-            },
-            "confirm": {
-              "const": true
-            },
-            "head": {
-              "type": "string",
-              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-            }
-          },
-          "required": [
-            "action",
-            "confirm",
-            "head"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "action": {
-              "enum": [
-                "sync",
-                "push"
-              ]
-            },
-            "confirm": {
-              "const": true
-            },
-            "head": {
-              "type": "string",
-              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-            },
-            "original_task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "remote_head": {
-              "type": "string",
-              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-            }
-          },
-          "required": [
-            "action",
-            "confirm",
-            "head",
-            "original_task_id",
-            "remote_head"
-          ],
-          "additionalProperties": false
-        }
-      ]
-    },
-    "git_delivery_result": {
-      "type": "object",
-      "properties": {
-        "action": {
-          "enum": [
-            "commit",
-            "fetch",
-            "sync",
-            "push"
-          ]
-        },
-        "phase": {
-          "enum": [
-            "committed",
-            "fetched",
-            "synchronized",
-            "pushed",
-            "blocked_no_change",
-            "staged_pending",
-            "outcome_unknown",
-            "locally_reconciled"
-          ]
-        },
-        "source_head": {
-          "type": "string",
-          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-        },
-        "head": {
-          "type": "string",
-          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-        },
-        "remote_head": {
-          "type": "string",
-          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-        },
-        "ahead": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "behind": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "file_count": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 128
-        },
-        "code": {
-          "type": "string",
-          "pattern": "^DEV_GIT_[A-Z0-9_]{1,70}$(?![\\s\\S])"
-        }
-      },
-      "required": [
-        "action",
-        "phase",
-        "source_head"
-      ],
-      "additionalProperties": false
-    },
-    "admin_git_delivery_request": {
-      "type": "object",
-      "properties": {
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expected_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "intent": {
-          "$ref": "#/definitions/git_delivery_intent"
-        }
-      },
-      "required": [
-        "request_id",
-        "expected_revision",
-        "intent"
-      ],
-      "additionalProperties": false
-    },
-    "git_delivery_task": {
-      "type": "object",
-      "properties": {
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "kind": {
-          "const": "dev_git_delivery"
-        },
-        "binding_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "binding_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "root_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expires_at": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "observe_only": {
-          "const": false
-        },
-        "environment": {
-          "const": "development"
-        },
-        "intent": {
-          "$ref": "#/definitions/git_delivery_intent"
-        }
-      },
-      "required": [
-        "task_id",
-        "kind",
-        "binding_id",
-        "binding_revision",
-        "root_id",
-        "expires_at",
-        "observe_only",
-        "environment",
-        "intent"
-      ],
-      "additionalProperties": false
-    },
-    "git_delivery_ack": {
-      "type": "object",
-      "properties": {
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "outcome": {
-          "const": "git_delivery_complete"
-        },
-        "git_delivery": {
-          "$ref": "#/definitions/git_delivery_result"
-        }
-      },
-      "required": [
-        "task_id",
-        "outcome",
-        "git_delivery"
-      ],
-      "additionalProperties": false
-    },
-    "git_review": {
-      "type": "object",
-      "properties": {
-        "head": {
-          "type": "string",
-          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-        },
-        "review_sha256": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        },
-        "changes": {
-          "type": "array",
-          "maxItems": 128,
-          "items": {
-            "type": "object",
-            "properties": {
-              "path": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512,
-                "pattern": "^[^\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
-              },
-              "index_status": {
-                "enum": [
-                  " ",
-                  "A",
-                  "M",
-                  "D",
-                  "?"
-                ]
-              },
-              "worktree_status": {
-                "enum": [
-                  " ",
-                  "A",
-                  "M",
-                  "D",
-                  "?"
-                ]
-              }
-            },
-            "required": [
-              "path",
-              "index_status",
-              "worktree_status"
-            ],
-            "additionalProperties": false
-          }
-        }
-      },
-      "required": [
-        "head",
-        "review_sha256",
-        "changes"
-      ],
-      "additionalProperties": false
-    },
     "manifest": {
       "oneOf": [
         {
@@ -1379,40 +909,6 @@
       ],
       "additionalProperties": false
     },
-    "counter_proof": {
-      "type": "object",
-      "properties": {
-        "challenge_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "binding_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "binding_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "allocated_highwater": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "challenge_id",
-        "binding_id",
-        "binding_revision",
-        "allocated_highwater"
-      ],
-      "additionalProperties": false
-    },
     "heartbeat": {
       "type": "object",
       "properties": {
@@ -1439,28 +935,14 @@
           "type": "array",
           "items": {
             "enum": [
-              "discover",
-              "collect",
-              "dev_preflight",
-              "dev_preflight_resolve",
-              "dev_apply_upgrade",
-              "dev_recover_upgrade",
-              "dev_execution_batches",
-              "dev_git_review",
-              "dev_git_diff",
-              "dev_git_delivery",
-              "dev_adopt_prepared"
+              "dev_check",
+              "dev_plan",
+              "dev_apply",
+              "dev_recover",
+              "dev_commit_push"
             ]
           },
           "maxItems": 11,
-          "minItems": 0
-        },
-        "counter_proofs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/counter_proof"
-          },
-          "maxItems": 64,
           "minItems": 0
         },
         "scopes": {
@@ -1476,7 +958,7 @@
         "runner_version",
         "cli_version",
         "capabilities",
-        "counter_proofs"
+        "scopes"
       ],
       "additionalProperties": false
     },
@@ -1494,418 +976,34 @@
       ],
       "additionalProperties": false
     },
-    "candidate": {
+    "task_ack": {
       "type": "object",
       "properties": {
-        "candidate_id": {
+        "task_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 96,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
         },
-        "root_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "kind": {
+        "outcome": {
           "enum": [
-            "application",
-            "component"
+            "running",
+            "completed",
+            "dev_failed"
           ]
         },
-        "slug": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[a-z0-9][a-z0-9_.-]*$(?![\\s\\S])"
-        },
-        "edition": {
-          "anyOf": [
-            {
-              "enum": [
-                "standalone",
-                "multi-tenant"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "version": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$(?![\\s\\S])"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 100,
-          "pattern": "^[^\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
+        "result": {
+          "$ref": "#/definitions/dev_result"
         }
       },
       "required": [
-        "candidate_id",
-        "root_id",
-        "kind",
-        "slug",
-        "edition",
-        "version",
-        "label"
+        "task_id",
+        "outcome",
+        "result"
       ],
       "additionalProperties": false
-    },
-    "task_ack": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "outcome": {
-              "const": "accepted"
-            }
-          },
-          "required": [
-            "task_id",
-            "outcome"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "outcome": {
-              "const": "failed"
-            },
-            "reason": {
-              "enum": [
-                "MISSING",
-                "UNREADABLE",
-                "UNAUTHORIZED",
-                "UNSUPPORTED",
-                "INVALID",
-                "BUSY",
-                "TIMEOUT",
-                "UNVERIFIED",
-                "OFFLINE",
-                "BACKUP_EVENT_DENIED",
-                "BACKUP_CHECK_FAILED",
-                "IDENTITY_MISMATCH"
-              ]
-            }
-          },
-          "required": [
-            "task_id",
-            "outcome",
-            "reason"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "outcome": {
-              "const": "discovery_complete"
-            },
-            "candidates": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/candidate"
-              },
-              "maxItems": 128,
-              "minItems": 0
-            }
-          },
-          "required": [
-            "task_id",
-            "outcome",
-            "candidates"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "$ref": "#/definitions/dev_preflight_ack"
-        },
-        {
-          "$ref": "#/definitions/dev_source_ack"
-        },
-        {
-          "type": "object",
-          "properties": {
-            "task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "outcome": {
-              "const": "git_review_complete"
-            },
-            "diff": {
-              "$ref": "#/definitions/git_diff"
-            },
-            "review": {
-              "$ref": "#/definitions/git_review"
-            }
-          },
-          "required": [
-            "task_id",
-            "outcome",
-            "review"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "$ref": "#/definitions/git_delivery_ack"
-        },
-        {
-          "$ref": "#/definitions/prepared_adoption_ack"
-        }
-      ]
     },
     "task": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "kind": {
-              "const": "discover"
-            },
-            "scope_ids": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 96,
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-              },
-              "maxItems": 32,
-              "minItems": 1
-            },
-            "expires_at": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "task_id",
-            "kind",
-            "scope_ids",
-            "expires_at"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "kind": {
-              "const": "refresh"
-            },
-            "binding_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "binding_revision": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            },
-            "root_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "expires_at": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "task_id",
-            "kind",
-            "binding_id",
-            "binding_revision",
-            "root_id",
-            "expires_at"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "$ref": "#/definitions/dev_preflight_task"
-        },
-        {
-          "$ref": "#/definitions/dev_source_task"
-        },
-        {
-          "type": "object",
-          "properties": {
-            "task_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "kind": {
-              "const": "dev_git_review"
-            },
-            "diff_selection": {
-              "$ref": "#/definitions/git_diff_selection"
-            },
-            "binding_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "binding_revision": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            },
-            "root_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            "expires_at": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "task_id",
-            "kind",
-            "binding_id",
-            "binding_revision",
-            "root_id",
-            "expires_at"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "$ref": "#/definitions/git_delivery_task"
-        },
-        {
-          "$ref": "#/definitions/prepared_adoption_task"
-        }
-      ]
-    },
-    "dev_preflight_task": {
-      "type": "object",
-      "properties": {
-        "resolution": {"$ref": "#/definitions/dev_preflight_resolution"},
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "kind": {
-          "const": "dev_preflight"
-        },
-        "binding_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "binding_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "root_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expires_at": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "observe_only": {
-          "const": false
-        },
-        "environment": {
-          "const": "development"
-        },
-        "channel": {
-          "const": "stable"
-        },
-        "source_head": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$(?![\\s\\S])"
-        },
-        "ref": {
-          "type": "string",
-          "maxLength": 96,
-          "pattern": "^v(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$(?![\\s\\S])"
-        }
-      },
-      "required": [
-        "task_id",
-        "kind",
-        "binding_id",
-        "binding_revision",
-        "root_id",
-        "expires_at",
-        "observe_only",
-        "environment",
-        "channel",
-        "source_head",
-        "ref"
-      ],
-      "additionalProperties": false
-    },
-    "dev_preflight_ack": {
       "type": "object",
       "properties": {
         "task_id": {
@@ -1914,68 +1012,7 @@
           "maxLength": 96,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
         },
-        "outcome": {
-          "const": "preflight_complete"
-        },
-        "report_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        }
-      },
-      "required": [
-        "task_id",
-        "outcome",
-        "report_id"
-      ],
-      "additionalProperties": false
-    },
-    "admin_dev_preflight": {
-      "type": "object",
-      "properties": {
-        "resolution": {"$ref": "#/definitions/dev_preflight_resolution"},
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expected_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "ref": {
-          "type": "string",
-          "maxLength": 96,
-          "pattern": "^v(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$(?![\\s\\S])"
-        }
-      },
-      "required": [
-        "request_id",
-        "expected_revision",
-        "ref"
-      ],
-      "additionalProperties": false
-    },
-    "dev_preflight_resolution": {
-      "type": "object",
-      "properties": {
-        "original_task_id": {"type": "string", "pattern": "^task_[a-f0-9]{32}$(?![\\s\\S])"},
-        "report_id": {"type": "string", "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])"},
-        "plan_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"},
-        "preserve_paths": {"type": "array", "maxItems": 256, "items": {"type": "string", "minLength": 1, "maxLength": 512}},
-        "replace_paths": {"type": "array", "maxItems": 256, "items": {"type": "string", "minLength": 1, "maxLength": 512}}
-      },
-      "required": ["original_task_id", "report_id", "plan_sha256", "preserve_paths", "replace_paths"],
-      "additionalProperties": false
-    },
-    "dev_source_task": {
-      "type": "object",
-      "properties": {
-        "execution_id": {"type": "string", "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"},
-        "task_id": {
+        "scope_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 96,
@@ -1983,213 +1020,35 @@
         },
         "kind": {
           "enum": [
-            "dev_apply_upgrade",
-            "dev_recover_upgrade"
+            "dev_check",
+            "dev_plan",
+            "dev_apply",
+            "dev_recover",
+            "dev_commit_push"
           ]
         },
-        "binding_id": {
+        "plan_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 96,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
         },
-        "binding_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "root_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expires_at": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "observe_only": {
-          "const": false
-        },
-        "environment": {
-          "const": "development"
-        },
-        "channel": {
-          "const": "stable"
-        },
-        "source_head": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{40}(?:[a-f0-9]{24})?$(?![\\s\\S])"
-        },
-        "ref": {
-          "type": "string",
-          "maxLength": 96,
-          "pattern": "^v(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)$(?![\\s\\S])"
-        },
-        "original_task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "report_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "plan_sha256": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        }
-      },
-      "required": [
-        "task_id",
-        "kind",
-        "binding_id",
-        "binding_revision",
-        "root_id",
-        "expires_at",
-        "observe_only",
-        "environment",
-        "channel",
-        "source_head",
-        "ref",
-        "original_task_id",
-        "report_id",
-        "plan_sha256"
-      ],
-      "additionalProperties": false
-    },
-    "dev_source_ack": {
-      "type": "object",
-      "properties": {
-        "reconciliation": {
-          "type": "object",
-          "properties": {
-            "kind": {"const": "native_authorization_not_started"},
-            "source_head": {"type": "string", "pattern": "^[a-f0-9]{40}$(?![\\s\\S])"},
-            "report_id": {"type": "string", "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])"},
-            "proof_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"}
-          },
-          "required": ["kind", "source_head", "report_id", "proof_sha256"],
-          "additionalProperties": false
-        },
-        "execution_id": {"type": "string", "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"},
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "outcome": {
-          "const": "dev_source_complete"
-        },
-        "phase": {
+        "mode": {
           "enum": [
-            "source_verified",
-            "source_partial",
-            "source_recovered",
-            "blocked_no_change",
-            "outcome_unknown"
+            "commit_only",
+            "commit_and_push",
+            "push_only"
           ]
         },
-        "plan_sha256": {
+        "message": {
           "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        },
-        "recovery_available": {
-          "type": "boolean"
-        },
-        "runtime_verified": {
-          "const": false
+          "maxLength": 250
         }
       },
       "required": [
         "task_id",
-        "outcome",
-        "phase",
-        "plan_sha256",
-        "recovery_available",
-        "runtime_verified"
-      ],
-      "additionalProperties": false
-    },
-    "admin_dev_source": {
-      "type": "object",
-      "properties": {
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expected_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "original_task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "plan_sha256": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        },
-        "confirm": {
-          "const": true
-        }
-      },
-      "required": [
-        "request_id",
-        "expected_revision",
-        "original_task_id",
-        "plan_sha256",
-        "confirm"
-      ],
-      "additionalProperties": false
-    },
-    "counter_challenge": {
-      "type": "object",
-      "properties": {
-        "challenge_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "binding_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "binding_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "minimum_allocated_highwater": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "expires_at": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "challenge_id",
-        "binding_id",
-        "binding_revision",
-        "minimum_allocated_highwater",
-        "expires_at"
+        "scope_id",
+        "kind"
       ],
       "additionalProperties": false
     },
@@ -2262,19 +1121,10 @@
           },
           "maxItems": 5,
           "minItems": 0
-        },
-        "counter_challenges": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/counter_challenge"
-          },
-          "maxItems": 64,
-          "minItems": 0
         }
       },
       "required": [
-        "tasks",
-        "counter_challenges"
+        "tasks"
       ],
       "additionalProperties": false
     },
@@ -2332,14 +1182,9 @@
         },
         "state": {
           "enum": [
-            "accepted",
             "failed",
-            "discovery_complete",
-            "preflight_complete",
-            "dev_source_complete",
-            "git_review_complete",
-            "git_delivery_complete",
-            "dev_adoption_complete"
+            "running",
+            "completed"
           ]
         }
       },
@@ -2413,7 +1258,6 @@
             "/runner-api/v1/enroll",
             "/runner-api/v1/heartbeat",
             "/runner-api/v1/poll",
-            "/runner-api/v1/observations",
             "/runner-api/v1/task-ack"
           ]
         },
@@ -2508,7 +1352,6 @@
             "/runner-api/v1/enroll",
             "/runner-api/v1/heartbeat",
             "/runner-api/v1/poll",
-            "/runner-api/v1/observations",
             "/runner-api/v1/task-ack"
           ]
         },
@@ -2677,26 +1520,6 @@
       ],
       "additionalProperties": false
     },
-    "admin_discover": {
-      "type": "object",
-      "properties": {
-        "scope_ids": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 96,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-          },
-          "maxItems": 32,
-          "minItems": 1
-        }
-      },
-      "required": [
-        "scope_ids"
-      ],
-      "additionalProperties": false
-    },
     "admin_bind": {
       "type": "object",
       "properties": {
@@ -2742,78 +1565,6 @@
         "product_id",
         "purpose",
         "observe_only"
-      ],
-      "additionalProperties": false
-    },
-    "admin_rebind": {
-      "type": "object",
-      "properties": {
-        "expected_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "candidate_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        }
-      },
-      "required": [
-        "expected_revision",
-        "candidate_id"
-      ],
-      "additionalProperties": false
-    },
-    "admin_edit": {
-      "type": "object",
-      "properties": {
-        "expected_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "purpose": {
-          "enum": [
-            "primary",
-            "verification",
-            "temporary"
-          ]
-        },
-        "observe_only": {
-          "type": "boolean"
-        },
-        "default_reference": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "expected_revision",
-        "purpose",
-        "observe_only",
-        "default_reference"
-      ],
-      "additionalProperties": false
-    },
-    "admin_refresh": {
-      "type": "object",
-      "properties": {
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expected_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        }
-      },
-      "required": [
-        "request_id",
-        "expected_revision"
       ],
       "additionalProperties": false
     },
@@ -2876,126 +1627,45 @@
     "admin_task": {
       "type": "object",
       "properties": {
-        "execution_id": {
-          "type": "string",
-          "pattern": "^exec_[a-f0-9]{32}$(?![\\s\\S])"
-        },
-        "kind": {
-          "enum": [
-            "dev_preflight",
-            "dev_apply_upgrade",
-            "dev_recover_upgrade",
-            "dev_git_review",
-            "dev_git_delivery",
-            "dev_adopt_prepared"
-          ]
-        },
-        "target_ref": {
-          "type": "string",
-          "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
-        },
-        "original_task_id": {
-          "type": "string",
-          "pattern": "^task_[a-f0-9]{32}$"
-        },
-        "operation_phase": {
-          "enum": [
-            "source_verified",
-            "source_partial",
-            "source_recovered",
-            "blocked_no_change",
-            "outcome_unknown"
-          ]
-        },
-        "plan_sha256": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        },
-        "recovery_available": {
-          "type": "boolean"
-        },
-        "scope": {
-          "const": "source_only"
-        },
-        "preflight_report_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
         "task_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 96,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
         },
+        "kind": {
+          "enum": [
+            "dev_check",
+            "dev_plan",
+            "dev_apply",
+            "dev_recover",
+            "dev_commit_push"
+          ]
+        },
         "state": {
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/definitions/dev_result"
+        },
+        "plan_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        },
+        "mode": {
           "enum": [
-            "queued",
-            "accepted",
-            "complete",
-            "partial",
-            "failed",
-            "expired",
-            "unknown"
+            "commit_only",
+            "commit_and_push",
+            "push_only"
           ]
-        },
-        "observation_id": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "reason": {
-          "anyOf": [
-            {
-              "enum": [
-                "MISSING",
-                "UNREADABLE",
-                "UNAUTHORIZED",
-                "UNSUPPORTED",
-                "INVALID",
-                "BUSY",
-                "TIMEOUT",
-                "UNVERIFIED",
-                "OFFLINE",
-                "BACKUP_EVENT_DENIED",
-                "BACKUP_CHECK_FAILED",
-                "IDENTITY_MISMATCH"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "git_delivery_action": {
-          "enum": [
-            "commit",
-            "fetch",
-            "sync",
-            "push"
-          ]
-        },
-        "git_delivery": {
-          "$ref": "#/definitions/git_delivery_result"
-        },
-        "adoption": {
-          "$ref": "#/definitions/prepared_adoption_result"
         }
       },
       "required": [
         "task_id",
-        "state",
-        "observation_id",
-        "reason"
+        "kind",
+        "state"
       ],
       "additionalProperties": false
     },
@@ -3186,42 +1856,6 @@
       ],
       "additionalProperties": false
     },
-    "admin_discovery_result": {
-      "type": "object",
-      "properties": {
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "state": {
-          "enum": [
-            "queued",
-            "accepted",
-            "complete",
-            "partial",
-            "failed",
-            "expired",
-            "unknown"
-          ]
-        },
-        "candidates": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/candidate"
-          },
-          "maxItems": 128,
-          "minItems": 0
-        }
-      },
-      "required": [
-        "task_id",
-        "state",
-        "candidates"
-      ],
-      "additionalProperties": false
-    },
     "todo": {
       "enum": [
         "version_behind",
@@ -3233,196 +1867,82 @@
     "admin_workspace": {
       "type": "object",
       "properties": {
-        "development_tasks": {
+        "binding_id": {
+          "type": "string"
+        },
+        "product_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "device": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "app_version": {
+          "type": "string"
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "facts": {
+          "$ref": "#/definitions/dev_result"
+        },
+        "tasks": {
           "type": "array",
           "items": {
             "$ref": "#/definitions/admin_task"
-          },
-          "maxItems": 5
-        },
-        "binding": {
-          "$ref": "#/definitions/admin_binding"
-        },
-        "latest_observation": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/observation"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "freshness": {
-          "enum": [
-            "current",
-            "stale",
-            "unknown"
-          ]
-        },
-        "baseline_revision": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "todo": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/todo"
-          },
-          "maxItems": 4,
-          "minItems": 0
-        },
-        "differences": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/difference_row"
-          },
-          "minItems": 0,
-          "maxItems": 513
-        },
-        "current_facts": {
-          "$ref": "#/definitions/current_facts"
-        },
-        "last_attempt_at": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
+          }
         }
       },
       "required": [
-        "binding",
-        "latest_observation",
-        "freshness",
-        "baseline_revision",
-        "todo",
-        "differences",
-        "current_facts",
-        "last_attempt_at"
+        "binding_id",
+        "product_id",
+        "label",
+        "device",
+        "slug",
+        "version",
+        "edition",
+        "app_version",
+        "online",
+        "facts",
+        "tasks"
       ],
       "additionalProperties": false
     },
     "admin_overview": {
       "type": "object",
       "properties": {
-        "products": {
+        "items": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "product_id": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 96,
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-              },
-              "default_reference_binding_id": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 96,
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "workspaces": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/definitions/admin_workspace_summary"
-                },
-                "minItems": 0,
-                "maxItems": 128
-              },
-              "highest_risk": {
-                "anyOf": [
-                  {
-                    "$ref": "#/definitions/todo"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "has_more_workspaces": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "product_id",
-              "default_reference_binding_id",
-              "workspaces",
-              "highest_risk",
-              "has_more_workspaces"
-            ],
-            "additionalProperties": false
-          },
-          "maxItems": 100,
-          "minItems": 0
-        },
-        "baseline_revision": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "observed_count": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "expected_count": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "page": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "page_size": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 100
+            "$ref": "#/definitions/admin_workspace"
+          }
         },
         "total": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+          "type": "integer"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "page_size": {
+          "type": "integer"
         }
       },
       "required": [
-        "products",
-        "baseline_revision",
-        "observed_count",
-        "expected_count",
+        "items",
+        "total",
         "page",
-        "page_size",
-        "total"
+        "page_size"
       ],
       "additionalProperties": false
     },
@@ -3468,24 +1988,16 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/admin_workspace"
-          },
-          "maxItems": 100,
-          "minItems": 0
+          }
         },
         "total": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+          "type": "integer"
         },
         "page": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
+          "type": "integer"
         },
         "page_size": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 100
+          "type": "integer"
         }
       },
       "required": [
@@ -3534,9 +2046,6 @@
     "local_scope": {
       "type": "object",
       "properties": {
-        "dev_local": {
-          "const": true
-        },
         "scope_id": {
           "type": "string",
           "minLength": 1,
@@ -3549,11 +2058,20 @@
           "maxLength": 80,
           "pattern": "^[^\\x00-\\x1f\\x7f]+$(?![\\s\\S])"
         },
-        "git_delivery": {
+        "slug": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "unavailable": {
           "type": "boolean"
         },
-        "prepared_adoption": {
-          "const": true
+        "edition": {
+          "type": "string"
+        },
+        "app_version": {
+          "type": "string"
         }
       },
       "required": [
@@ -3651,116 +2169,6 @@
         "status",
         "locked_payload_sha256",
         "target_payload_sha256"
-      ],
-      "additionalProperties": false
-    },
-    "admin_workspace_summary": {
-      "type": "object",
-      "properties": {
-        "development_tasks": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/admin_task"
-          },
-          "maxItems": 5
-        },
-        "binding": {
-          "$ref": "#/definitions/admin_binding"
-        },
-        "freshness": {
-          "enum": [
-            "current",
-            "stale",
-            "unknown"
-          ]
-        },
-        "todo": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/todo"
-          },
-          "maxItems": 4,
-          "minItems": 0
-        },
-        "baseline_revision": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "scaffold_version": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$(?![\\s\\S])"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "target_scaffold_version": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 96,
-              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$(?![\\s\\S])"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "latest_observed_at": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "runtime_installation_state": {
-          "const": "unverified"
-        },
-        "module_difference_count": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 512
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "prepared_adoption_allowed": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "binding",
-        "freshness",
-        "todo",
-        "baseline_revision",
-        "scaffold_version",
-        "target_scaffold_version",
-        "latest_observed_at",
-        "runtime_installation_state",
-        "module_difference_count"
       ],
       "additionalProperties": false
     },
@@ -3957,7 +2365,7 @@
       "required": [],
       "additionalProperties": false
     },
-    "admin_prepared_adoption_request": {
+    "admin_dev_action": {
       "type": "object",
       "properties": {
         "request_id": {
@@ -3966,172 +2374,146 @@
           "maxLength": 96,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
         },
-        "expected_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "report_id": {
-          "type": "string",
-          "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])"
-        },
-        "plan_sha256": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        },
-        "confirm": {
-          "const": true
-        }
-      },
-      "required": [
-        "request_id",
-        "expected_revision",
-        "report_id",
-        "plan_sha256",
-        "confirm"
-      ],
-      "additionalProperties": false
-    },
-    "prepared_adoption_task": {
-      "type": "object",
-      "properties": {
-        "task_id": {
+        "plan_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 96,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
         },
-        "binding_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "binding_revision": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 9007199254740991
-        },
-        "root_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
-        },
-        "expires_at": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "observe_only": {
-          "const": false
-        },
-        "environment": {
-          "const": "development"
-        },
-        "kind": {
-          "const": "dev_adopt_prepared"
-        },
-        "report_id": {
-          "type": "string",
-          "pattern": "^r4_[a-f0-9]{32}$(?![\\s\\S])"
-        },
-        "plan_sha256": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        },
-        "source_head": {
-          "type": "string",
-          "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$(?![\\s\\S])"
-        },
-        "change_count": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 256
-        }
-      },
-      "required": [
-        "task_id",
-        "binding_id",
-        "binding_revision",
-        "root_id",
-        "expires_at",
-        "observe_only",
-        "environment",
-        "kind",
-        "report_id",
-        "plan_sha256",
-        "source_head",
-        "change_count"
-      ],
-      "additionalProperties": false
-    },
-    "prepared_adoption_result": {
-      "type": "object",
-      "properties": {
-        "reconciliation": {"const": true},
-        "phase": {
+        "mode": {
           "enum": [
-            "adopted",
-            "blocked_no_change",
-            "maintenance_required",
-            "outcome_unknown"
+            "commit_only",
+            "commit_and_push",
+            "push_only"
           ]
         },
-        "plan_sha256": {
+        "message": {
           "type": "string",
-          "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-        },
-        "change_count": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 256
-        },
-        "backup_sha256": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[a-f0-9]{64}$(?![\\s\\S])"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "services_restored": {
-          "type": "boolean"
+          "maxLength": 250
         }
       },
       "required": [
-        "phase",
-        "plan_sha256",
-        "change_count",
-        "backup_sha256",
-        "services_restored"
+        "request_id"
       ],
       "additionalProperties": false
     },
-    "prepared_adoption_ack": {
+    "dev_result": {
       "type": "object",
       "properties": {
-        "task_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 96,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
+        "slug": {
+          "type": "string"
         },
-        "outcome": {
-          "const": "dev_adoption_complete"
+        "version": {
+          "type": "string"
         },
-        "adoption": {
-          "$ref": "#/definitions/prepared_adoption_result"
+        "latest": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "boolean"
+        },
+        "dirty": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "composer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "frontend": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "updates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "sql": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "pending": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "commit": {
+          "type": "string"
+        },
+        "pushed": {
+          "type": "boolean"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "app_version": {
+          "type": "string"
         }
       },
-      "required": [
-        "task_id",
-        "outcome",
-        "adoption"
-      ],
+      "required": [],
       "additionalProperties": false
     }
   }

@@ -2,45 +2,23 @@
 
 Peanut CLI 是独立版本的 `peanut` 命令行工具，负责 Peanut 应用模板、环境配置、诊断、升级、模块工程和 Recipe 管理。
 
-## Peanut Runner（R2 开发入口）
+## Peanut Runner 本地升级
 
-同一 CLI 包提供独立 `peanut-runner`，默认不依赖 PSM、WebCodex、AI 或中心源码。
-macOS 已登记开发应用可选复用本机 Peanut Service Manager 的原生 MCP STDIO：
-`peanut-runner psm-services --binding ID --profile dev` 检查真实服务与监听身份，
-显式追加 `--restart` 才按同一工作区的原生停止/启动入口恢复原运行集合。只允许本机已授权开发绑定，不下发命令或路径，不控制其他工作区，不强杀服务。普通检查和源升级保持原协议；维护执行器在原生操作失败时保留停机现场，不能替代备份恢复或签名升级任务。
-当前设备、发现与刷新均为 L0；中心 API 由真实租户授权，设备独立 HTTPS/Ed25519。
-本地状态存用户专用目录 `~/.peanut/runner/<profile>/`，不落被管项目。源码 dev
-尚未公开发行；完整 R2 正向 HTTPS 发现/绑定/刷新验收以交付中心回执为准。
-
-由真实租户授权用户在中心正常签发一次性配对授权，本机在隐藏输入中输入配对码：
+配对票据通过隐藏输入提交。私有开发域名可在登录时指定 --ca-cert 文件。
+同一设备可用 --profile 区分配置。运行期间可随时增删应用，下一次心跳同步。
 
 ```sh
-peanut-runner login --origin https://CENTER --tenant TENANT_ID --name DEVICE_NAME --profile dev
-peanut-runner scope-add --root /absolute/approved/workspace --label WORKSPACE --profile dev
-peanut-runner scope-list --profile dev
-peanut-runner doctor --profile dev
-peanut-runner start --profile dev
-peanut-runner status --profile dev
-peanut-runner stop --profile dev
-peanut-runner scope-remove --scope-id SCOPE_ID --profile dev
-peanut-runner revoke --profile dev
+peanut-runner login --origin https://CENTER --tenant TENANT_ID --name DEVICE_NAME
+peanut-runner add /absolute/app --name APP
+peanut-runner list
+peanut-runner start
+peanut-runner status
+peanut-runner remove APP
+peanut-runner stop
 ```
 
-开发期可直接运行 `node bin/peanut-runner.js`；私有 CA 使用已信任系统 CA
-（支持时 `node --use-system-ca bin/peanut-runner.js ...`）或已批准公开 CA 文件；
-不得关闭 TLS。默认一次隐藏输入粘贴完整配对信息 GRANT_ID:PAIRING_CODE（英文冒号连接）；保留 --grant GRANT_ID 模式以兼容单独输入配对码。配对信息只通过隐藏输入或受控 stdin，不放 argv、日志或 Git。
-scope-add 是明确本机授权；中心只能下发 opaque scope_id/root_id，不得下发文件路径。
-修改本机授权前停止 Runner；根路径及目录身份变化要求重新发现、明确绑定。
-移除范围或刷新到新绑定时，清理已无本机范围且无绑定引用的旧候选。保留绑定、计数器和任务回执。
-Runner 仅处理固定 discover/refresh 任务，读取受限 manifest、模块锁、Composer、
-前端锁摘要、Git 元数据及明确登记的端口/进程/本地 Docker 状态；不解析 pnpm
-内部树，不执行项目脚本或读取私密配置。Git 采用受限原生只读 status 和本地已缓存上游 ref 对照，不 fetch；危险/未知配置、父仓越界或敏感路径证据不足时 dirty/ahead/behind 为 null。未登记服务及未验证安装态均如实未知。P0 无目标写操作、任意 Shell、SQL 或下载。
-持久 capture_seq 在采集开始递增；重复任务使用本地持久结果，不复用序号；
-中心挑战的高水位证明来自本地实际计数。隔离恢复通过中心授权重绑提升 revision。
-中心在设备已认证 poll 时为已确认绑定自动调度五分钟周期刷新，与手工刷新共用任务合并及隔离边界；30 秒心跳、约 10 秒短轮询。不依赖外部调度器或 PSM。断网不新增任务，重连后重新核实。
-目前后台进程为 Unix socket；超 103 字节路径拒绝，异常遗留 socket 需核实后处理。
-stop 仅停止 Runner，等待控制 socket 关闭；不停止 APP。revoke 本地删除有效私钥，
-中心仍须正常管理员撤销；重新配对使用独立 profile 或明确迁移旧本机状态。
+在交付中心核对应用，预演并执行升级。请自行管理服务启停。工作区有未提交改动时先在本地处理。
+代码恢复后按旧锁重新安装依赖。迁移失败请核对任务中返回的 SQL 路径，代码恢复不会回滚数据库。
 
 ## 发布自动化与脚手架能力协商
 
@@ -449,88 +427,6 @@ Strict keys/types/action/exit consistency, signed and paired readiness, holder b
 
 </details>
 
-## Runner R4: local-only deep evidence and native preflight
-
-R4 is an extension alongside the frozen R0 L0 protocol. Existing paired runners
-continue heartbeat/discovery/refresh without re-pairing or an agent update.
-R4 commands run on the device that owns an admitted application binding.
-They do not accept a remote shell, arbitrary download, SQL or apply task.
-
-```sh
-peanut-runner analyze --binding BINDING_ID --profile PROFILE
-peanut-runner trust-preflight --binding BINDING_ID --ref vVERSION --php /absolute/path/to/php --profile PROFILE
-peanut-runner trust-preflight --binding BINDING_ID --archive-sha256 ARCHIVE_SHA256 --metadata-sha256 METADATA_SHA256 --php /absolute/path/to/php --profile PROFILE
-peanut-runner preflight --binding BINDING_ID --profile PROFILE
-peanut-runner preflight-check --binding BINDING_ID --profile PROFILE
-peanut-runner untrust-preflight --binding BINDING_ID --profile PROFILE
-```
-
-For an original development apply task whose native authorization never
-started, stop the paired Runner and use the narrow local settlement command:
-
-```sh
-peanut-runner reconcile-unstarted --profile PROFILE --binding BINDING_ID --task TASK_ID --execution-id EXECUTION_ID --confirm-plan-sha256 PLAN_SHA256 --check
-```
-
-After the read-only proof succeeds, omit `--check` to send the signed
-correction to a compatible center. This is not apply or recovery. The exact
-original receipt, trust, clean source HEAD, root guard and native journal must
-match; an execution plan, execution backup, journal authorization or partial
-write prevents settlement. Keep the original task and its evidence. Only a
-successful center acknowledgment permits the Runner to release the local
-guard. A failed or unavailable acknowledgment leaves the operation frozen.
-
-- With a center supporting instance evidence, pipe one local JSON object to
-  `analyze --instances-stdin` with `binding_id`, `manifest_sha256`,
-  `module_lock_sha256` and `instances` (see `lib/runner/contracts/r4/instances.json`).
-  Use the current binding and its actual manifest and lock digests. Send counts
-  and opaque identifiers only. Never include credentials, paths or raw records.
-  Reports record local observations only and grant no write access. Analysis
-  keeps its own receipt so the previous native plan remains available for checking.
-- For one bound application with no instance plan, analysis can associate a
-  previously saved local plan after native input recheck. A stale or mismatched
-  target is reported as unknown. The older observation time remains in force.
-  Multiple runtime instances and the delivery center never inherit a workspace
-  plan. This does not run a new preflight or authorize any writes.
-- Analyze hashes only safe managed inventory paths against recorded baseline
-  bytes and projects module dependency declarations and fixed Core metadata.
-  Duplicate ownership records are blocked evidence, not permission to pick a
-  winner. App-owned files are not overwritten. Source/installed-package metadata
-  does not establish live process loading. Frontend lock versions are not
-  inferred from their digest. Links outside admitted Core roots remain unknown;
-  no raw path specifications or package metadata contents are uploaded.
-- Local trust is per binding/revision, root/scope, installation epoch, fixed
-  archive and metadata bytes, and PHP binary hash. Prefer an exact official
-  `--ref vVERSION`: the native published-release verifier resolves and checks
-  the original release lock, Edition archive and metadata, then records fixed
-  archive, canonical cache metadata and candidate-lock SHA-256 values. The plan
-  invocation independently revalidates that same release and all three pins;
-  it never converts an official release into a local development selection.
-  For an explicitly local input the archive and metadata must already exist
-  under the native `.peanut/upgrades/template-packages/<archive-sha256>/`
-  cache. The directory
-  `.peanut/upgrades/` must be Git-ignored and contain no tracked paths.
-  Only native `peanut upgrade --plan` is invoked. No apply, install, migrate,
-  build, reset, or arbitrary script invocation is exposed. The center's own
-  application and ambiguous inventory are denied.
-- A same-version, equivalent fixed input may return `up_to_date` without a plan.
-  Do not manufacture a downgrade to force a plan. Native plans and engine
-  bindings stay local; only bounded actions, status, hashes and counts are
-  reported. `preflight-check` rechecks local inputs and the saved plan when
-  present, including the saved engine binding and sealed cached engine files.
-  Protected native-only paths are counted, not read by the observation probe;
-  they still require the native full pre-state check under its own lock before
-  any actual write. A partial observation is not full native qualification.
-  The ordinary native CLI `peanut upgrade --verify-plan <original-plan>`
-  reuses the saved verified engine and invokes only native verify, not apply
-  or recover. None of these checks grants Runner apply permission.
-- R4 sends a separate canonical signed report to the existing pinned HTTPS
-  center. The server validates the active binding, revision, tenant, device,
-  L0 manifest/lock evidence and report idempotence. A report is not an approval,
-  runtime health check, or release qualification. Report freshness is independent
-  of ordinary heartbeat. R5 requires separate authorization and write-security
-  qualification; module writes remain prohibited.
-
 ## Runner R5: write-security qualification (not enabled)
 
 \`peanut-runner write-readiness --binding BINDING_ID --profile PROFILE\` is a
@@ -543,9 +439,3 @@ The independent R5 schema, root/delegated-key and actual TLS evidence
 validators, and checkpoint ledger are source-level qualification primitives.
 The live mTLS/key-custody, atomic approval/challenge/anchor and native
 execution adapter must qualify separately before any write entry is enabled.
-
-### 无迁移组件采用结果核销
-
-仅当原生操作未开始或已明确验证成功、而服务恢复未完成时，停止对应 Runner 后使用 `peanut-runner adoption-reconcile --profile NAME --binding ID --task ID --check` 核对原任务与服务，随后以 `--confirm-plan-sha256 SHA` 替代 `--check` 恢复原运行集合并回执。实际数据库写入结果未知时拒绝此入口，保留维护现场；不得重新执行原采用任务。
-
-For a development Runner that should accept source apply, recovery, and prepared adoption tasks for a single binding, start it with `--dev-local --dev-local-write-binding BINDING_ID`. This option is mutually exclusive with `--dev-local-write`. The bound task still requires the existing local scope and operation-specific checks. Git delivery uses its separate project grant.
