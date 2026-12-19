@@ -5,7 +5,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {localScope,discover} from '../lib/runner/l0.js';
 import {qualifyDevLocal} from '../lib/runner/dev-local-policy.js';
-import {heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
+import {bindingWriteAllowed,heartbeatPayload,preflightInvocation} from '../lib/runner/l0-loop.js';
 import {valid} from '../lib/runner/wire.js';
 import {reconcileGitDelivery} from '../lib/runner/r4.js';
 import {nativeGitFacts,nativeGitFastForward} from '../lib/runner/l0-git.js';
@@ -191,3 +191,12 @@ test('Git reconciliation of outcome_unknown keeps the lock until receipt',
   () => verifyGitReconciliation('outcome_unknown'));
 test('Git reconciliation of staged_pending preserves the index until operator cleanup',
   () => verifyGitReconciliation('staged_pending'));
+
+test('binding-specific writes deny other bindings and missing opt-in', () => {
+  const selected = 'binding_' + 'a'.repeat(32);
+  const other = 'binding_' + 'b'.repeat(32);
+  assert.equal(bindingWriteAllowed(selected, selected), true);
+  assert.equal(bindingWriteAllowed(other, selected), false);
+  assert.equal(bindingWriteAllowed(selected, undefined), false);
+  assert.equal(bindingWriteAllowed(undefined, undefined), false);
+});
