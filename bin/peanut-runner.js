@@ -16,7 +16,7 @@ import {cycle,heartbeatPayload} from '../lib/runner/l0-loop.js';
 import {r4Command,r5LocalReadiness,reconcileUnstarted,reconcileGitDelivery,reconcilePreparedAdoption,psmLocalServices} from '../lib/runner/r4.js';
 
 const args=process.argv.slice(2),command=args.shift()??'help',opts={};
-for(let i=0;i<args.length;i++){const flag=args[i];if(!['--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--dev-local-write-binding','--instances-stdin','--release-maintenance','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths','--task','--execution-id','--check','--path','--review-sha256','--git-delivery','--git-origin','--confirm-head','--restart','--backup-dir','--database-resource'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--release-maintenance','--instances-stdin','--check','--git-delivery','--restart'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
+for(let i=0;i<args.length;i++){const flag=args[i];if(!['--ca-cert','--profile','--origin','--tenant','--grant','--name','--foreground','--dev-local','--dev-local-write','--dev-local-write-binding','--instances-stdin','--release-maintenance','--root','--label','--scope-id','--binding','--archive-sha256','--metadata-sha256','--php','--ref','--confirm-plan-sha256','--preserve-paths','--replace-paths','--task','--execution-id','--check','--path','--review-sha256','--git-delivery','--git-origin','--confirm-head','--restart','--backup-dir','--database-resource'].includes(flag)||Object.hasOwn(opts,flag))fail('ARGUMENT_INVALID');opts[flag]=['--foreground','--dev-local','--dev-local-write','--release-maintenance','--instances-stdin','--check','--git-delivery','--restart'].includes(flag)?true:args[++i];if(opts[flag]===undefined)fail('ARGUMENT_INVALID');}
 const profile=opts['--profile']??'default',dir=profileDir(profile),socket=path.join(dir,'runner.sock');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const version=pkg.version;
@@ -60,7 +60,7 @@ async function heartbeat(v){
   return send(v,'heartbeat',heartbeatPayload(readL0(dir,v),version,[],running?.dev_local===true,running?.dev_local_write===true,running?.write_binding));
 }
 async function main(){
-  if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner status|start|stop|doctor|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL [--dev-local [--git-delivery [--git-origin OWNER/REPO]] [--backup-dir PATH --database-resource ID]] | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. Git: git-review --binding ID (local-only reviewed file metadata and snapshot digest). Local PSM: psm-services --binding ID [--restart | --backup-dir PATH --database-resource ID]. R5: write-readiness --binding ID. No apply command.');return;}
+  if(command==='help'||command==='--help'){console.log('peanut-runner login --origin HTTPS_ORIGIN --tenant ID --name NAME [--grant ID] [--profile NAME]\\npeanut-runner doctor [--ca-cert LOCAL_ROOT_PEM] [--profile NAME]\\npeanut-runner status|start|stop|revoke [--profile NAME]\\npeanut-runner scope-add --root PATH --label LABEL [--dev-local [--git-delivery [--git-origin OWNER/REPO]] [--backup-dir PATH --database-resource ID]] | scope-list | scope-remove --scope-id ID [--profile NAME]\\nWithout --grant, paste GRANT_ID:PAIRING_CODE at the single hidden input. R4: analyze [--instances-stdin]|preflight|preflight-check|refresh-preflight --binding ID; trust-preflight requires --php ABSOLUTE_PHP and either exact official --ref vVERSION or local --archive-sha256 SHA --metadata-sha256 SHA; untrust-preflight --binding ID. resolve-preflight --binding ID --confirm-plan-sha256 SHA --preserve-paths LIST --replace-paths LIST resolves only, no apply. Git: git-review --binding ID (local-only reviewed file metadata and snapshot digest). Local PSM: psm-services --binding ID [--restart | --backup-dir PATH --database-resource ID]. R5: write-readiness --binding ID. No apply command.');return;}
   if(!['login','status','start','stop','doctor','revoke','scope-add','scope-list','scope-remove','analyze','trust-preflight','untrust-preflight','preflight','preflight-check','resolve-preflight','refresh-preflight','write-readiness','reconcile-unstarted','git-review','git-reconcile','adoption-reconcile','psm-services'].includes(command))fail('COMMAND_UNSUPPORTED');
   if(process.platform!=='win32'&&Buffer.byteLength(socket)>103)fail('RUNNER_SOCKET_PATH_TOO_LONG');
   const accepted={'refresh-preflight':['--profile','--binding'],'resolve-preflight':['--profile','--binding','--confirm-plan-sha256','--preserve-paths','--replace-paths'],'write-readiness':['--profile','--binding'],analyze:['--profile','--binding','--instances-stdin'],'trust-preflight':['--profile','--binding','--archive-sha256','--metadata-sha256','--php','--ref'],'untrust-preflight':['--profile','--binding'],preflight:['--profile','--binding'],'preflight-check':['--profile','--binding'],login:['--profile','--origin','--tenant','--grant','--name'],start:['--profile','--foreground','--dev-local','--dev-local-write','--dev-local-write-binding'],'scope-add':['--profile','--root','--label','--dev-local','--git-delivery','--git-origin','--backup-dir','--database-resource','--release-maintenance'],'scope-remove':['--profile','--scope-id']};
@@ -69,6 +69,7 @@ async function main(){
   accepted['git-reconcile']=['--profile','--binding','--task','--check','--confirm-head'];
   accepted['adoption-reconcile']=['--profile','--binding','--task','--check','--confirm-plan-sha256'];
   accepted['psm-services']=['--profile','--binding','--restart','--backup-dir','--database-resource'];
+  accepted.doctor = ['--profile','--ca-cert'];
   if(Object.keys(opts).some(k=>!(accepted[command]??['--profile']).includes(k)))fail('ARGUMENT_INVALID');
   if(command==='psm-services'){
     const state=load(dir);if(state?.state!=='active')fail('DEVICE_NOT_PAIRED');
@@ -174,7 +175,7 @@ async function main(){
     const active={...rest,state:'active',runner_id:result.runner_id,installation_epoch:result.installation_epoch,center_public_key:result.center_public_key};
     save(dir,active);out(publicState(active));return;
   }
-  if(command==='status'){const current=await control('status');out({...publicState(load(dir)),running:!!current,dev_local:current?.dev_local===true,dev_local_write:current?.dev_local_write===true,write_binding:current?.write_binding});return;}
+  if(command==='status'){const current=await control('status');out({...publicState(load(dir)),running:!!current,heartbeat:current?.heartbeat,dev_local:current?.dev_local===true,dev_local_write:current?.dev_local_write===true,write_binding:current?.write_binding});return;}
   if(command==='stop'){out(await stopRunner());return;}
   if(command==='revoke'){
     await stopRunner();const v=load(dir);
@@ -182,7 +183,25 @@ async function main(){
     out({local_revoked:true,center_revocation_required:!!v?.runner_id});return;
   }
   const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
-  if(command==='doctor'){const result=await heartbeat(v);out({state:result.state,server_time:result.server_time,protocol:'peanut-development/runner/v1',node:process.version});return;}
+  if(command==='doctor'){
+    const ca = opts['--ca-cert'];
+    if (ca !== undefined) {
+      if (fs.existsSync(socket)) fail('RUNNER_ALREADY_RUNNING');
+      const stat = fs.lstatSync(ca);
+      if (!stat.isFile() || stat.size > 8192 || (stat.mode & 0o022)) fail('CENTER_CA_INVALID');
+      v.center_ca = {origin:v.origin, pem:fs.readFileSync(ca,'utf8')};
+    }
+    const result=await heartbeat(v);
+    if (ca !== undefined && result.state === 'active') {
+      const current = load(dir);
+      if (fs.existsSync(socket) || current?.state !== 'active' ||
+          current.public_key !== v.public_key || current.origin !== v.origin ||
+          current.installation_epoch !== v.installation_epoch || current.runner_id !== v.runner_id) {
+        fail('RUNNER_RESTART_REQUIRED');
+      }
+      save(dir, {...current, center_ca:v.center_ca});
+    }
+    out({state:result.state,server_time:result.server_time,protocol:'peanut-development/runner/v1',node:process.version});return;}
   if(process.platform==='win32')fail('R1_OS_UNSUPPORTED');
   if(!opts['--foreground']){
     const current=await control('status');

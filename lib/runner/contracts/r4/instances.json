@@ -210,6 +210,15 @@
               }
             ]
           },
+          "pending_migrations": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "type": "string",
+              "maxLength": 143,
+              "pattern": "^[a-z][a-z0-9._-]{0,127}@[0-9]{14}$(?![\\s\\S])"
+            }
+          },
           "reason": {
             "enum": [
               "none",
