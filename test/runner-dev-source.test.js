@@ -12,7 +12,7 @@ test('eight stages use native source adoption, API before migration review and o
   assert.equal(result.error,undefined);
   assert.deepEqual(stages,[1,2,3,4,5,6,7,8]);
   assert.equal(result.modules[0].version,'1.1.0');
-  assert.match(calls.join('\n'),/apply-plan.*\ncomposer update vendor\/core --with-dependencies\npnpm install.*\npeanut module adopt.*\nphp .*prepare-modules.php peanut.demo\npeanut module compile\npeanut module reconcile.*plan-only/);
+  assert.match(calls.join('\n'),/apply-plan.*\npeanut module adopt.*\nphp .*prepare-modules.php peanut.demo\npeanut module compile\npeanut module reconcile.*plan-only/);
   assert.equal(calls.some(c=>c.includes('backup')),false);
 });
 
@@ -91,8 +91,12 @@ test('resume repairs dependencies on the adopted tree without replaying source s
   await runTask(app.root,plan,undefined,run);
   const resume={...apply,resume:true};
   assert.match((await runTask(app.root,resume,undefined,run)).error,/不一致/);
-  app.version('1.1.0');
-  app.write('modules.lock',{modules:[{key:'peanut.demo',version:'1.1.0'}]});
+  const failed=await runTask(app.root,apply,undefined,(root,program,args)=>{
+    if(args.includes('--plan-only'))throw new Error('MODULE_RELEASE_PREPARATION_REQUIRED');
+    return run(root,program,args);
+  });
+  assert.equal(failed.stage,5);
+  calls.length=0;
   const stages=[];
   const result=await runTask(app.root,resume,r=>stages.push(r.stage),run);
   assert.equal(result.error,undefined);

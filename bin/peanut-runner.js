@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createInterface} from 'node:readline';
 import {Writable} from 'node:stream';
@@ -24,7 +24,10 @@ for(let i=0;i<args.length;i++){
 }
 const profile=opts['--profile']??'default',dir=profileDir(profile),socket=path.join(dir,'runner.sock');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
-const version=pkg.version;
+const source=fileURLToPath(new URL('../',import.meta.url));
+const version=fs.existsSync(path.join(source,'.git'))
+  ? pkg.version+'+'+execFileSync('git',['rev-parse','--short=10','HEAD'],{cwd:source,encoding:'utf8'}).trim()
+  : pkg.version;
 const out=v=>process.stdout.write(JSON.stringify(v)+'\n');
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function control(action){
@@ -82,7 +85,7 @@ async function main(){
     const active={...rest,state:'active',runner_id:result.runner_id,installation_epoch:result.installation_epoch,center_public_key:result.center_public_key};
     save(dir,active);out(publicState(active));return;
   }
-  if(command==='status'){const current=await control('status');out({...publicState(load(dir)),running:!!current,heartbeat:current?.heartbeat});return;}
+  if(command==='status'){const current=await control('status');out({...publicState(load(dir)),running:!!current,heartbeat:current?.heartbeat,version:current?.version,pid:current?.pid});return;}
   if(command==='stop'){out(await stopRunner());return;}
   const v=load(dir);if(v?.state!=='active')fail('DEVICE_NOT_PAIRED');
   if(command!=='start'){
@@ -120,7 +123,7 @@ async function main(){
   const server=net.createServer({allowHalfOpen:true},c=>{
     let input='';c.setTimeout(1500);
     c.on('data',b=>{input+=b;if(input.length>32)c.destroy();});
-    c.on('end',()=>{if(input==='status\n'||input==='stop\n'){if(input==='stop\n')stopping=true;c.end(JSON.stringify({running:!stopping,heartbeat:last}));}else c.destroy();});
+    c.on('end',()=>{if(input==='status\n'||input==='stop\n'){if(input==='stop\n')stopping=true;c.end(JSON.stringify({running:!stopping,heartbeat:last,version,pid:process.pid}));}else c.destroy();});
     c.on('timeout',()=>c.destroy());c.on('error',()=>{});
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(socket,resolve);});

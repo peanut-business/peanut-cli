@@ -313,7 +313,7 @@ function parseUpgradeArguments(raw) {
         || (values.prune && Object.keys(values).some(key => !['path', 'prune', 'keepBackups'].includes(key)))
         || (!values.prune && values.keepBackups !== undefined)
         || [values.check, values.plan, values.applyPlan, values.resolvePlan, values.recoverPlan, values.verifyPlan, values.journalPlan, values.authorizePlan, values.yes].filter(Boolean).length > 1
-        || (values.authorizePlan && (Object.keys(values).some(key => !['path','authorizePlan','executionId','confirmPlanSha256'].includes(key)) || values.executionId?.length!==37 || !/^exec_[a-f0-9]{32}$/.test(values.executionId ?? '') || values.confirmPlanSha256?.length!==71 || !/^sha256:[a-f0-9]{64}$/.test(values.confirmPlanSha256 ?? '')))
+        || (values.authorizePlan && (Object.keys(values).some(key => !['path','authorizePlan','executionId','confirmPlanSha256','confirmMajorUpgrade'].includes(key)) || values.executionId?.length!==37 || !/^exec_[a-f0-9]{32}$/.test(values.executionId ?? '') || values.confirmPlanSha256?.length!==71 || !/^sha256:[a-f0-9]{64}$/.test(values.confirmPlanSha256 ?? '')))
         || (!values.authorizePlan && values.executionId !== undefined)
         || ((values.applyPlan || values.resolvePlan || values.recoverPlan || values.verifyPlan || values.journalPlan) && (values.ref || values.channel || values.archive || values.manifest || values.baselineModeManifest || values.sourceCheckout))
         || (['expectedArchiveSha256','expectedMetadataSha256','expectedCandidateLockSha256'].some(k=>values[k]!==undefined)

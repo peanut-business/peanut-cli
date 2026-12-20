@@ -46,3 +46,20 @@ test('heartbeat and another check proceed while checks run, writes block polling
   assert.equal(beats,4);assert.equal(polls.length,3);
   gates.pop()();await drain();
 });
+
+test('five distinct readers leave heartbeat available and suppress another poll',async t=>{
+  const {drain}=await import('../lib/runner/l0-loop.js');
+  const scopes=[],gates=[],state={runner_id:'runner_1'};
+  for(let i=0;i<5;i++)register(scopes,fixture(t).root,'app'+i);
+  const dir=scopes[0].root+'/.local/runner';
+  writeL0(dir,{...state,scopes});
+  let beats=0,polls=0;
+  const transport=async(_,route,data)=>{
+    if(route==='heartbeat'){beats++;assert.ok(valid('heartbeat',data));}
+    if(route==='poll'){polls++;return {tasks:scopes.map(({scope_id},i)=>({task_id:'task_'+i,scope_id,kind:'dev_check'}))};}
+  };
+  const tick=()=>cycle(state,dir,'0.3.29+abc123',{transport,execute:()=>new Promise(r=>gates.push(r))});
+  await tick();await tick();
+  assert.deepEqual([gates.length,beats,polls],[5,2,1]);
+  gates.forEach(resolve=>resolve({}));await drain();
+});

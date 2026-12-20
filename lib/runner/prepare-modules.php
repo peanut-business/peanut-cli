@@ -19,7 +19,12 @@ if (env('APP_ENV') !== 'development' || env('APP_DEBUG') !== true) {
 }
 try {
     $resolver = new ModuleLockResolver($server, '../modules.lock');
-    $clients = [];
+    $plan = json_decode(file_get_contents($server . '/../.peanut/upgrades/runner-plan.json'), true, 64, JSON_THROW_ON_ERROR);
+    $clients = array_fill_keys($plan['frontend'], true);
+    if (!in_array('developmentOnly', array_column((new ReflectionMethod(Dependencies::class, 'prepareRelease'))->getParameters(), 'name'), true)) {
+        fwrite(STDERR, "MODULE_DEVELOPMENT_PREPARATION_UNAVAILABLE\n");
+        exit(1);
+    }
     $loader = new ManifestLoader();
     foreach (array_slice($argv, 1) as $package) {
         foreach ($resolver->require($package)->moduleRoots as $key => $root) {
@@ -29,7 +34,7 @@ try {
             }
         }
     }
-    (new Dependencies($server))->prepareRelease($resolver, array_keys($clients));
+    (new Dependencies($server))->prepareRelease($resolver, array_keys($clients), developmentOnly: true, additionalPackages: $plan['composer']);
 } catch (Throwable $error) {
     fwrite(STDERR, ($error->errorCode ?? get_class($error)) . PHP_EOL);
     exit(1);
