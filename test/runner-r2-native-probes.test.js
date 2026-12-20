@@ -82,3 +82,15 @@ test('app scope isolates parent changes and refuses unrelated staged files',t=>{
   parent.write('app/.peanut/upgrades/runner-plan.json',{completed:{...upgradeFiles(root),files:[['../outside','deleted']]}});
   assert.throws(()=>commitPush(root,'commit_only'),/人工核对/);
 });
+test('only the generated manifest baseline for the selected release may be new',t=>{
+  const app=fixture(t),baseline='.peanut/scaffold-baseline/1.1.0/files/.dockerignore';
+  app.write('.gitignore','/.peanut/upgrades/\n/server/public/admin/\n');app.write('server/public/admin/index.html','ignored');
+  app.write('.peanut/application-manifest.json',{template:{version:'1.1.0'},files:[{baseline_path:baseline}]});
+  app.write(baseline,'generated');
+  const recordPlan=()=>app.write('.peanut/upgrades/runner-plan.json',{plan:'plan.json',latest:'1.1.0',completed:upgradeFiles(app.root)});
+  recordPlan();
+  assert.deepEqual(commitPush(app.root,'commit_only').dirty,[]);
+  app.write(baseline+'.notes','wip');
+  recordPlan();
+  assert.throws(()=>commitPush(app.root,'commit_only'),/人工核对/);
+});
