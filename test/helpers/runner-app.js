@@ -33,7 +33,13 @@ export function commands(app,{pending=[],updates=[],failAt='',same=false}={}){
     if(failAt&&cmd.includes(failAt))throw new Error('fixture failure');
     if(args[1]==='--check')return {status:same?'up_to_date':'available',target_version:same?'1.0.0':'1.1.0'};
     if(args[1]==='updates')return {modules:updates};
-    if(args[1]==='--plan')return {status:'ready',plan_path:'fixture',plan:{actions:[],composer_dependencies_changed:['vendor/core'],frontend_dependencies_changed:['pc']}};
+    if(args[1]==='--plan'){
+      const plan={protocol:'peanut.scaffold-upgrade-plan.v2',candidate:'scaffold-'+'a'.repeat(24),plan_sha256:'sha256:'+'a'.repeat(64),status:'ready',
+        actions:[],composer_dependencies_changed:['vendor/core'],frontend_dependencies_changed:['pc']};
+      const file='.peanut/upgrades/plans/'+plan.candidate+'.json';
+      app.write(file,plan);
+      return {status:'ready',plan_path:file,plan};
+    }
     if(args[1]==='--apply-plan'){app.version('1.1.0');return {status:'verified'};}
     if(args[1]==='--recover-plan'){app.version('1.0.0');return {status:'recovered'};}
     if(args[1]==='adopt'){
@@ -41,6 +47,7 @@ export function commands(app,{pending=[],updates=[],failAt='',same=false}={}){
       app.write('server/app/modules/peanut/demo/new.php','new');
       return {status:'development-adopted'};
     }
+    if(args[1]==='compile')return {status:'compiled'};
     if(args.includes('--plan-only'))return {pending_migrations:pending,development_plan_sha256:'native',change_count:updates.length};
     if(args[0]==='server/database/development-backup.php')fs.writeFileSync(path.join(args[1],'database.sql'),'sql');
     if(args.includes('--confirm-development-plan'))return {status:'adopted'};
