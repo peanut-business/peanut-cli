@@ -9,6 +9,8 @@ import { fixture, archive, officialFixture } from './helpers/template-fixture.js
 import { createProject } from '../lib/create-project.js';
 import { cachePublishedTemplateInput, inspectExecution, hasUnsettledExecution, inspectSavedNativePlan, nativeJournalHint, discoverUpgrade, upgradeProject, supportsExecutionBatches, inspectUnstartedExecution } from '../lib/upgrade-project.js';
 import { readTemplateArchive, validateTemplatePackage } from '../lib/template-package.js';
+import { native } from '../lib/runner/r4.js';
+import { valid } from '../lib/runner/wire.js';
 import { sha256 } from '../lib/protocol.js';
 
 const offline = () => { throw new Error('unexpected network access'); };
@@ -623,6 +625,8 @@ if($command==='template-plan'){
 }elseif($command==='authorize'){
  $plan=json_decode(file_get_contents($o['plan']),true);
  $plan['execution_id']=$o['execution-id'];
+}elseif($command==='apply' && !isset(json_decode(file_get_contents($o['plan']),true)['execution_id'])){
+ fwrite(STDERR,json_encode(['status'=>'error','error'=>'SCAFFOLD_EXECUTION_REPLAY: /private/example']));exit(1);
 }else{echo json_encode(['status'=>$command==='verify'?'verified':$command]);exit(0);}
 $plan['plan_path']='.peanut/upgrades/plans/'.$plan['candidate'].(isset($plan['execution_id'])?'-'.$plan['execution_id']:'').'.json';
 if(!is_dir($root.'/.peanut/upgrades/plans'))mkdir($root.'/.peanut/upgrades/plans',0700,true);
@@ -654,4 +658,10 @@ file_put_contents($root.'/'.$plan['plan_path'],json_encode($plan));echo json_enc
  assert.deepEqual(fs.readFileSync(planned.plan_path),before);assert.equal(inspectSavedNativePlan(root,authorized.plan_path).plan_sha256,planned.plan.plan_sha256.slice(7));
  assert.deepEqual(fs.readFileSync(path.join(root,'consumer-calls.jsonl'),'utf8').trim().split('\n').map(JSON.parse).map(([c])=>c),['template-plan','authorize']);
  await assert.rejects(upgradeProject({...opts,authorizePlan:authorized.plan_path},offline),/EXECUTION_ADMISSION_INVALID/);
+ assert.throws(()=>native(root,'peanut',['upgrade','--apply-plan',planned.plan_path]),error=>{
+   assert.match(error.message,/SCAFFOLD_EXECUTION_REPLAY.*重新预演/);
+   assert.doesNotMatch(error.message,/private/);
+   return valid('task_ack',{task_id:'task_1',outcome:'dev_failed',result:{stage:1,error:error.message}});
+ });
+ assert.equal(native(root,'peanut',['upgrade','--apply-plan',authorized.plan_path]).status,'verified');
 });

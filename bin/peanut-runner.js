@@ -11,7 +11,7 @@ import {pairingInput} from '../lib/runner/pairing-input.js';
 import {profileDir,ensureDir,load,save,pending,publicState} from '../lib/runner/state.js';
 import {application,register,remove} from '../lib/runner/l0.js';
 import {readL0,writeL0} from '../lib/runner/l0-state.js';
-import {cycle} from '../lib/runner/l0-loop.js';
+import {cycle,drain} from '../lib/runner/l0-loop.js';
 
 const args=process.argv.slice(2),command=args.shift()??'help',opts={};
 const target=['add','remove'].includes(command)?args.shift():null;
@@ -137,6 +137,6 @@ async function main(){
       }catch(e){if(e.message==='DEVICE_AUTH_DENIED'||e.message==='DEVICE_REVOKED'){last='denied';break;}lastHeartbeat=0;last='offline';delay=Math.min(300000,Math.max(1000,delay*2));}
       for(let i=0;i<delay&&!stopping;i+=250)await sleep(Math.min(250,delay-i));
     }
-  }finally{await new Promise(resolve=>server.close(resolve));}
+  }finally{await drain();await new Promise(resolve=>server.close(resolve));}
 }
 try{await main();}catch(e){const code=/^[A-Z][A-Z0-9_]{2,80}$/.test(e.message)?e.message:'RUNNER_OPERATION_FAILED';process.stderr.write(code+'\n');process.exitCode=1;}

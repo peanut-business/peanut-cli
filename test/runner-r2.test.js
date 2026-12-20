@@ -23,3 +23,26 @@ test('running agent rereads registrations before dispatch and never accepts a pa
   };
   await cycle(state,dir,'1.0.0',{transport,execute:()=>assert.fail()});
 });
+
+test('heartbeat and another check proceed while checks run, writes block polling',async t=>{
+  const {drain}=await import('../lib/runner/l0-loop.js');
+  const first=fixture(t),second=fixture(t),dir=first.root+'/.local/runner',state={runner_id:'runner_1'},scopes=[];
+  register(scopes,first.root,'first');register(scopes,second.root,'second');
+  writeL0(dir,{...state,scopes});
+  const gates=[],polls=[];let beats=0;
+  const transport=async(_,route,data)=>{
+    assert.ok(valid(route.replace('-','_'),data));
+    if(route==='heartbeat')beats++;
+    if(route==='poll'){
+      polls.push(data);
+      return {tasks:[{task_id:'task_'+polls.length,scope_id:scopes[(polls.length-1)%2].scope_id,kind:polls.length<=2?'dev_check':'dev_plan'}]};
+    }
+  };
+  const tick=()=>cycle(state,dir,'1.0.0',{transport,execute:()=>new Promise(r=>gates.push(()=>r({})))});
+  await tick();await tick();
+  assert.equal(gates.length,2);assert.deepEqual(polls[1].active_checks,['task_1']);
+  gates.splice(0).forEach(f=>f());await drain();
+  await tick();await tick();
+  assert.equal(beats,4);assert.equal(polls.length,3);
+  gates.pop()();await drain();
+});

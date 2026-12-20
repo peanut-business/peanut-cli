@@ -965,6 +965,11 @@
     "poll": {
       "type": "object",
       "properties": {
+        "active_checks": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "type": "string", "maxLength": 96 }
+        },
         "limit": {
           "type": "integer",
           "minimum": 1,
@@ -1027,6 +1032,7 @@
             "dev_commit_push"
           ]
         },
+        "resume": { "type": "boolean" },
         "plan_id": {
           "type": "string",
           "minLength": 1,
@@ -2374,6 +2380,7 @@
           "maxLength": 96,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$(?![\\s\\S])"
         },
+        "resume": { "type": "boolean" },
         "plan_id": {
           "type": "string",
           "minLength": 1,
