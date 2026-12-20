@@ -2,10 +2,11 @@ import {chmodSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from './helpers/runner-app.js';
-import {commitPush,gitStatus,upgradeFiles} from '../lib/runner/l0-git.js';
+import {commitPush,gitStatus,upgradeFiles,restoreModuleChanges} from '../lib/runner/l0-git.js';
 
 function record(app){
-  app.write('.peanut/upgrades/runner-plan.json',{completed:upgradeFiles(app.root)});
+  const completed=upgradeFiles(app.root);
+  app.write('.peanut/upgrades/runner-plan.json',{completed,actions:completed.files.map(([file])=>file)});
 }
 test('no origin keeps local commit',t=>{
   const app=fixture(t);
@@ -54,4 +55,30 @@ test('commit excludes later edits and blocks overlapping changes or unrelated st
   assert.deepEqual(commitPush(app.root,'commit_only').dirty,['other']);
   record(app);app.write('other','new');
   assert.throws(()=>commitPush(app.root,'commit_only'),/后续修改/);
+});
+
+test('app scope isolates parent changes and refuses unrelated staged files',t=>{
+  const parent=fixture(t),root=parent.root+'/app';
+  parent.write('app/.gitignore','/.peanut/upgrades/\n');
+  parent.write('app/file','old');
+  parent.git('add','app');parent.git('commit','-qm','app');
+  parent.write('outside','pending');
+  parent.write('app/file','new');
+  assert.deepEqual(gitStatus(root).dirty,['file']);
+  const completed=upgradeFiles(root);
+  parent.write('app/.peanut/upgrades/runner-plan.json',{completed});
+  parent.git('add','outside');
+  assert.throws(()=>commitPush(root,'commit_only'),/暂存/);
+  parent.git('restore','--staged','outside');
+  commitPush(root,'commit_only');
+  assert.equal(parent.git('show','--pretty=','--name-only','HEAD').trim(),'app/file');
+  assert.deepEqual(gitStatus(parent.root).dirty,['outside']);
+  parent.write('app/server/app/modules/peanut/demo/new.php','new');
+  restoreModuleChanges(root,[{key:'peanut.demo'}],false);
+  assert.deepEqual(gitStatus(parent.root).dirty,['outside']);
+  parent.write('app/notes.txt','parallel');
+  parent.write('app/.peanut/upgrades/runner-plan.json',{id:'plan',completed:upgradeFiles(root)});
+  assert.throws(()=>commitPush(root,'commit_only'),/人工核对.*notes.txt/);
+  parent.write('app/.peanut/upgrades/runner-plan.json',{completed:{...upgradeFiles(root),files:[['../outside','deleted']]}});
+  assert.throws(()=>commitPush(root,'commit_only'),/人工核对/);
 });

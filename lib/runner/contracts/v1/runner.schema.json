@@ -2507,6 +2507,10 @@
             "type": "string"
           }
         },
+        "stage_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
         "stage": {
           "type": "integer",
           "minimum": 1,

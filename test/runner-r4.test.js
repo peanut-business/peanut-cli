@@ -20,3 +20,9 @@ test('native conflict stops preview',async t=>{
   assert.ok(result.error);
   assert.match(result.conflicts[0],/composer.json/);
 });
+test('a replaced plan gives actionable feedback',async t=>{
+  const app=fixture(t),{run}=commands(app);
+  await runTask(app.root,plan,undefined,run);
+  await assert.rejects(runTask(app.root,{kind:'dev_apply',plan_id:'old'},undefined,run),
+    {userFacing:true,message:'请重新预演'});
+});
