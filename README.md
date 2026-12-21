@@ -91,7 +91,7 @@ peanut --version
 peanut doctor --path /absolute/app
 peanut status --path /absolute/app
 peanut recipe list --path /absolute/app
-peanut recipe status app-ci --path /absolute/app
+peanut recipe status --path /absolute/app
 peanut recipe add scaffold-ci --path /absolute/peanut-admin-code
 ```
 
@@ -307,7 +307,7 @@ peanut doctor --path /absolute/app
 peanut status --path /absolute/app
 peanut recipe list --path /absolute/app
 peanut recipe status --path /absolute/app
-peanut recipe status app-ci --path /absolute/app
+peanut recipe status --path /absolute/app
 peanut recipe add scaffold-ci --path /absolute/peanut-admin-code
 ```
 
@@ -316,7 +316,7 @@ peanut recipe add scaffold-ci --path /absolute/peanut-admin-code
 | `doctor`, `status` | `--path` 默认当前目录 | 检查或输出应用/脚手架状态；根目录须含有效应用清单或脚手架 inventory 及版本合同 |
 | `recipe list` | `--path` 默认当前目录 | 列出内置可用 Recipe；不接受 id |
 | `recipe status [id]` | id 可省略 | 查看全部或指定 Recipe 状态 |
-| `recipe add <id>` | id 必需 | 添加 `app-ci` 或 `scaffold-ci`；路径选 APP 或脚手架仓 |
+| `recipe add <id>` | id 必需 | 仅在脚手架仓添加 `scaffold-ci` |
 
 `config --core-php/--core-web` 的参数值是**本地源码目录**，可相对所选 Code 根输入，但配置始终保存绝对路径，以固定绑定实际 Core 位置，避免改变 Code 工作目录后按另一基准解析。`.local` 配置不随 Git 合并，因此新工作区须重新运行 `config`；Code 或 Core 目录位置变化后也须重新运行并提供新的 Core 位置。`release --core-php/--core-web` 的参数值是**已发行版本号**。
 
@@ -331,7 +331,7 @@ peanut recipe add scaffold-ci --path /absolute/peanut-admin-code
 - `release` 对当前磁盘源码快照发行（包含未提交内容），排除 Git 元数据、本地配置、依赖、运行数据和旧输出。Core 默认策略由目标脚手架实现；当前脚手架保留已锁定的本地 Core 归档，没有归档锁时解析正式稳定版。显式公开版本或 `--with-local-core` 沿对应入口选择来源。PHP 与 Web 版本独立，Web 六包同版；Core 来源与摘要写入清单，归档模式携带锁定制品。
 - 固定 Git/CI 流程可用 `--source-commit` 固定源码提交、`--workflow` 选择投影、`--internal-core-inputs` 消费内部候选冻结 Core 回执、`--api-tool-root` 选择 API 工具入口。它们须符合固定候选来源/工作流合同；普通本地发行不使用这些参数，不能用占位 Git 身份替代正式检查。
 
-The current source catalog separates `app-ci@1.0.0` from `scaffold-ci@1.0.0`. APP CI still calls the existing server-only producer with its explicit root; it has not been adapted to the product Git delivery workflow and is not a routine production prerequisite. Scaffold CI calls the same native template producer as `peanut release`, serially for both Editions, and uploads the four fixed template files. These workflows prepare candidates; formal GitHub publication still requires release qualification and authorized CI publication. The CLI repository's own release workflow publishes only CLI artifacts. Source installation does not publish or execute CI.
+Only `scaffold-ci` is available for new installations. Existing application workflows and recovery state remain visible through `peanut recipe status`. Scaffold CI calls the same native template producer as `peanut release`, serially for both Editions, and uploads the four fixed template files. These workflows prepare candidates; formal GitHub publication still requires release qualification and authorized CI publication. The CLI repository's own release workflow publishes only CLI artifacts. Source installation does not publish or execute CI.
 `peanut create` defaults to the latest official stable GitHub template attachment. `--ref <version>` pins a release; prereleases require explicit `--channel prerelease`. Releases without the paired Edition template attachments fail closed. Local `--archive` and `--manifest` are resolved from the invocation directory when relative and cannot be combined with release/channel selection. Local provenance remains development/local. There is no Git-source or dev fallback, implicit dependency install, database operation or service start.
 
 Template packages require `peanut.template-package.v1` and its complete creation payload. Historical releases without these attachments cannot be consumed by archive creation; updating CLI does not retrofit published assets.

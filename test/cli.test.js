@@ -176,7 +176,7 @@ test('version and help work without an application checkout', () => {
     assert.equal(result.stdout.trim(), `Peanut CLI ${JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version}`);
     result = spawnSync(process.execPath, [BIN, '--help'], { encoding: 'utf8' });
     assert.equal(result.status, 0);
-    assert.match(result.stdout, /recipe add app-ci/);
+    assert.match(result.stdout, /recipe add scaffold-ci/);
 });
 
 test('create and upgrade help work without an application checkout or filesystem changes', (t) => {
@@ -212,10 +212,23 @@ test('create and upgrade help work without an application checkout or filesystem
     assert.deepEqual(fs.readdirSync(cwd), []);
 });
 
+// Reproduce the previous catalog only in tests of historical installs.
+function legacyManager(root = ROOT) {
+    const manager = new RecipeManager(root);
+    manager.catalog = () => ({ 'app-ci': '1.0.0' });
+    return manager;
+}
+
+test('retired app recipe is unavailable for new installs', (t) => {
+    const { app } = createFixture(t);
+    assert.match(cli(app, ['recipe', 'add', 'app-ci'], 2), /RECIPE_UNKNOWN/);
+    assert.equal(fs.existsSync(workflow(app)), false);
+});
+
 test('add installs exact recipe baseline without changing application identity', (t) => {
     const { app } = createFixture(t);
     const original = fs.readFileSync(path.join(app, '.peanut/application-manifest.json'));
-    const result = cli(app, ['recipe', 'add', 'app-ci']);
+    const result = legacyManager().add(app, 'app-ci');
     assert.equal(result.version, '1.0.0');
     const state = JSON.parse(fs.readFileSync(path.join(app, '.peanut/recipes/app-ci/manifest.json'), 'utf8'));
     assert.equal(state.protocol, 'peanut.recipe-installation.v1');
@@ -233,7 +246,7 @@ test('add installs exact recipe baseline without changing application identity',
 
 test('repeat add preserves customization and baseline', (t) => {
     const { app } = createFixture(t);
-    cli(app, ['recipe', 'add', 'app-ci']);
+    legacyManager().add(app, 'app-ci');
     const baseline = path.join(app, '.peanut/recipes/app-ci/manifest.json');
     const before = fs.readFileSync(baseline);
     fs.writeFileSync(workflow(app), 'downstream customization\n');
@@ -247,7 +260,7 @@ test('later path conflict prevents partial install', (t) => {
     const { app } = createFixture(t);
     fs.mkdirSync(path.dirname(workflow(app, 'release.yml')), { recursive: true });
     fs.writeFileSync(workflow(app, 'release.yml'), 'keep\n');
-    assert.match(cli(app, ['recipe', 'add', 'app-ci'], 2), /RECIPE_PATH_CONFLICT/);
+    assert.throws(() => legacyManager().add(app, 'app-ci'), /RECIPE_PATH_CONFLICT/);
     assert.equal(fs.existsSync(workflow(app)), false);
     assert.equal(fs.existsSync(path.join(app, '.peanut/recipes')), false);
     assert.equal(fs.readFileSync(workflow(app, 'release.yml'), 'utf8'), 'keep\n');
@@ -257,14 +270,14 @@ test('identical existing bytes do not grant recipe ownership', (t) => {
     const { app } = createFixture(t);
     fs.mkdirSync(path.dirname(workflow(app)), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'recipes/app-ci/1.0.0/files/.github/workflows/ci.yml'), workflow(app));
-    assert.match(cli(app, ['recipe', 'add', 'app-ci'], 2), /RECIPE_PATH_CONFLICT/);
+    assert.throws(() => legacyManager().add(app, 'app-ci'), /RECIPE_PATH_CONFLICT/);
 });
 
 test('old scaffold ownership requires explicit transition', (t) => {
     const { app, manifest, saveManifest } = createFixture(t);
     manifest.files = [{ path: '.github/workflows/ci.yml', classification: 'managed' }];
     saveManifest();
-    assert.match(cli(app, ['recipe', 'add', 'app-ci'], 2), /RECIPE_OWNERSHIP_CONFLICT/);
+    assert.throws(() => legacyManager().add(app, 'app-ci'), /RECIPE_OWNERSHIP_CONFLICT/);
     assert.equal(fs.existsSync(workflow(app)), false);
 });
 
@@ -273,7 +286,7 @@ test('symlink target path is rejected', (t) => {
     const outside = path.join(temp, 'outside');
     fs.mkdirSync(outside);
     fs.symlinkSync(outside, path.join(app, '.github'), 'dir');
-    assert.match(cli(app, ['recipe', 'add', 'app-ci'], 2), /SYMLINK_REJECTED/);
+    assert.throws(() => legacyManager().add(app, 'app-ci'), /SYMLINK_REJECTED/);
     assert.deepEqual(fs.readdirSync(outside), []);
 });
 
@@ -287,21 +300,21 @@ test('pending install is not replayed', (t) => {
 
 test('baseline corruption is rejected', (t) => {
     const { app } = createFixture(t);
-    cli(app, ['recipe', 'add', 'app-ci']);
+    legacyManager().add(app, 'app-ci');
     fs.writeFileSync(path.join(app, '.peanut/recipes/app-ci/baseline/files/.github/workflows/ci.yml'), 'corrupt');
     assert.match(cli(app, ['recipe', 'status'], 2), /BASELINE_DIGEST_MISMATCH/);
 });
 
 test('source manifest corruption is rejected', (t) => {
     const { app } = createFixture(t);
-    cli(app, ['recipe', 'add', 'app-ci']);
+    legacyManager().add(app, 'app-ci');
     fs.writeFileSync(path.join(app, '.peanut/recipes/app-ci/source-manifest.json'), '{}');
     assert.match(cli(app, ['recipe', 'status'], 2), /MANIFEST_DIGEST_MISMATCH/);
 });
 
 test('status reports missing and mode changes', (t) => {
     const { app } = createFixture(t);
-    cli(app, ['recipe', 'add', 'app-ci']);
+    legacyManager().add(app, 'app-ci');
     fs.chmodSync(workflow(app), 0o755);
     fs.unlinkSync(workflow(app, 'release.yml'));
     assert.deepEqual(cli(app, ['status']).recipes[0].files.map((file) => file.status), ['modified', 'missing']);
@@ -312,7 +325,7 @@ test('invalid id, unknown recipe, and missing application fail closed', (t) => {
     assert.match(cli(app, ['recipe', 'add', '../escape'], 2), /ID_INVALID/);
     assert.match(cli(app, ['recipe', 'add', 'gitlab-ci'], 2), /RECIPE_UNKNOWN/);
     fs.unlinkSync(path.join(app, '.peanut/application-manifest.json'));
-    assert.match(cli(app, ['recipe', 'add', 'app-ci'], 2), /APPLICATION_MANIFEST_REQUIRED/);
+    assert.throws(() => legacyManager().add(app, 'app-ci'), /APPLICATION_MANIFEST_REQUIRED/);
     assert.match(cli(app, ['status'], 2), /APPLICATION_MANIFEST_REQUIRED/);
 });
 
@@ -330,7 +343,7 @@ test('doctor is read-only and catalog selects the current recipe versions', (t) 
     assert.equal(result.checks['modules.lock'], true);
     assert.equal(Object.hasOwn(result.checks, 'plugins.lock'), false);
     assert.equal(cli(app, ['status']).kind, 'application');
-    assert.deepEqual(cli(app, ['recipe', 'list']).available, { 'app-ci': '1.0.0', 'scaffold-ci': '1.0.1' });
+    assert.deepEqual(cli(app, ['recipe', 'list']).available, { 'scaffold-ci': '1.0.1' });
     assert.deepEqual([...walk(app)].sort(), before);
 });
 
@@ -362,7 +375,7 @@ test('corrupt bundle is rejected before application writes', (t) => {
     fs.mkdirSync(tool);
     fs.cpSync(path.join(ROOT, 'recipes'), path.join(tool, 'recipes'), { recursive: true });
     fs.writeFileSync(path.join(tool, 'recipes/app-ci/1.0.0/files/.github/workflows/release.yml'), 'corrupt');
-    assert.throws(() => new RecipeManager(tool).add(app, 'app-ci'), /SOURCE_DIGEST_MISMATCH/);
+    assert.throws(() => legacyManager(tool).add(app, 'app-ci'), /SOURCE_DIGEST_MISMATCH/);
     assert.equal(fs.existsSync(workflow(app)), false);
 });
 
@@ -377,7 +390,7 @@ test('server-only recipe supplies explicit application root and immutable file d
 
 test('new catalog preserves the retired installed Recipe without reinstalling or overwriting it', (t) => {
     const { app } = createFixture(t);
-    new RecipeManager(ROOT).add(app, 'app-ci');
+    legacyManager().add(app, 'app-ci');
     const directory = path.join(app, '.peanut/recipes/github-ci');
     fs.renameSync(path.join(app, '.peanut/recipes/app-ci'), directory);
     const source = path.join(directory, 'source-manifest.json');
@@ -397,7 +410,7 @@ test('new catalog preserves the retired installed Recipe without reinstalling or
     assert.equal(result.version, '1.0.1');
     assert.deepEqual(fs.readFileSync(source), before);
     assert.deepEqual(fs.readFileSync(workflow(app, 'release.yml')), fileBefore);
-    assert.throws(() => new RecipeManager(ROOT).add(app, 'app-ci'), /PATH_CONFLICT/);
+    assert.throws(() => legacyManager().add(app, 'app-ci'), /PATH_CONFLICT/);
 });
 
 test('scaffold Recipe uses its own repository contract and both template Editions', (t) => {
@@ -409,7 +422,7 @@ test('scaffold Recipe uses its own repository contract and both template Edition
     fs.writeFileSync(path.join(scaffold, 'scaffold/application-template-inventory.json'), JSON.stringify({ protocol: 'peanut.create-app-inventory.v2', template_version: '5.0.2', files: [] }));
     fs.writeFileSync(path.join(scaffold, 'release-versions.json'), JSON.stringify({ scaffold_template: '5.0.2' }));
     fs.writeFileSync(path.join(scaffold, 'scripts/build-scaffold-release'), '<?php');
-    assert.throws(() => new RecipeManager(ROOT).add(scaffold, 'app-ci'), /APPLICATION_MANIFEST_REQUIRED/);
+    assert.throws(() => legacyManager().add(scaffold, 'app-ci'), /APPLICATION_MANIFEST_REQUIRED/);
     const result = new RecipeManager(ROOT).add(scaffold, 'scaffold-ci');
     assert.equal(result.status, 'installed');
     const release = fs.readFileSync(workflow(scaffold, 'scaffold-release.yml'), 'utf8');

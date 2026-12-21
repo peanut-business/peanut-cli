@@ -168,7 +168,7 @@ function usage(topic = null) {
         + '       ' + commandHelp.upgrade.synopsis
         + '       peanut service collaboration plan|enable|status|disable --path <application> [--configuration <non-secret-json>] [--expected-revision <n>] [--probe] [--drain-id <original-id>]\n'
         + '       peanut recipe list|status [<id>] [--path <application>]\n'
-        + '       peanut recipe add app-ci|scaffold-ci [--path <repository>]\n'
+        + '       peanut recipe add scaffold-ci [--path <repository>]\n'
         + '路径规则：--path 和 module --root 相对当前工作目录；release --output、config 的工具和 Core 源码相对所选项目根。详见各命令帮助。\n'
         + 'config 配置已安装工具并写入项目 .local/toolchain/host.json，不安装软件、不修改全局 PATH。缺省从 PATH 和常见安装目录发现工具；多个版本会交互选择，并显示推荐版本与实际版本差异。\n'
         + 'config 参数：--path 项目根；--php/--node/--npm/--pnpm/--composer/--python 指定对应可执行文件；--core-php/--core-web 指定本地 Core 仓库（可相对 Code 根输入，按绝对路径保存；新工作区或目录位置变化后重新 config 并指定当前 Core 位置）；--release/--backups 设置发行与备份目录；--pnpm-cache/--npm-cache/--composer-cache 设置缓存；--extra-path/--watch-path 可重复指定搜索与观察路径。优先级为显式参数 > 已保存的有效配置 > 自动发现；未改动的配置直接复用，不重复选择。详见 peanut help config。\n'
@@ -440,7 +440,7 @@ async function main() {
         if (action === 'list') output({ available: recipes.catalog() });
         else if (action === 'status') {
             const states = [];
-            for (const recipe of id === null ? Object.keys(recipes.catalog()) : [id]) {
+            for (const recipe of id === null ? recipes.statusIds(root) : [id]) {
                 states.push(recipes.status(root, recipe));
             }
             output({ recipes: states });
@@ -462,7 +462,7 @@ async function main() {
     const versionsPath = projectPath(root, 'release-versions.json');
     existingFileWithin(root, versionsPath, 'VERSION_CONTRACT_REQUIRED');
     const versions = validateReleaseVersions(readJsonObject(versionsPath));
-    const recipeStates = Object.keys(recipes.catalog()).map((id) => recipes.status(root, id));
+    const recipeStates = recipes.statusIds(root).map((id) => recipes.status(root, id));
 
     if (command === 'status') {
         output({
